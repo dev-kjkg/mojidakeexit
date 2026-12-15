@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>mojidake.com | 松下電工 FA11971 避難口誘導灯 3D実寸ビューア</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Roboto + M PLUS Rounded 1c + Noto Sans JP (Material Design 2 Typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+
+  <style>
+    :root {
+      --md-primary: #0b6e3b;
+      --md-primary-dark: #074d29;
+      --md-secondary: #ff9800;
+      --md-surface: rgba(255, 255, 255, 0.94);
+      --md-surface-dark: rgba(20, 24, 22, 0.92);
+      --md-on-surface: #1d211f;
+      --md-elevation-2: 0 3px 6px rgba(0,0,0,0.16), 0 3px 6px rgba(0,0,0,0.23);
+      --md-elevation-4: 0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Roboto', 'Noto Sans JP', sans-serif;
+      background-color: #161918;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Material Design 2 Card & Elevation (Inherited from mojidake.com GameEngine) */
+    .md-card {
+      background: var(--md-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 4px;
+      box-shadow: var(--md-elevation-4);
+      color: var(--md-on-surface);
+      transition: background-color 0.3s ease, color 0.3s ease, transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+    }
+
+    .dark-ui .md-card {
+      background: var(--md-surface-dark);
+      color: #e6ece8;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    /* Material Design 2 Ripple Effect */
+    .md-ripple {
+      position: relative;
+      overflow: hidden;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .md-ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.35);
+      transform: scale(0);
+      animation: md-ripple-anim 550ms linear;
+      pointer-events: none;
+    }
+
+    .md-ripple-dark .md-ripple-wave {
+      background-color: rgba(11, 110, 59, 0.22);
+    }
+
+    @keyframes md-ripple-anim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* Material Design 2 Slider */
+    input[type="range"].md-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(11, 110, 59, 0.25);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .dark-ui input[type="range"].md-slider {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    input[type="range"].md-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0b6e3b;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].md-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #0e8a4a;
+    }
+
+    .md-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .md-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .md-scroll::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.35);
+      border-radius: 3px;
+    }
+
+    .rounded-gothic {
+      font-family: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+    }
+  </style>
+
+  <!-- Import Map for Three.js & Addons -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Spatial Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Header Bar (Material Design 2 Elevation Card) -->
+  <header class="fixed top-3 left-3 z-20 md-card px-3.5 py-2.5 max-w-[calc(100vw-72px)] sm:max-w-lg pointer-events-auto">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-[4px] bg-[#0b6e3b] flex items-center justify-center text-white shrink-0 shadow">
+        <span class="material-icons-round text-xl">meeting_room</span>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate rounded-gothic">mojidake.com</h1>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] bg-[#0b6e3b] text-white shrink-0">
+            FA11971 • S57
+          </span>
+          <span id="hud-power-pill" class="text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 shrink-0">
+            点灯中 FL10W
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] opacity-75 truncate font-mono">
+          <span>松下電工 小形避難口誘導灯</span>
+          <span>•</span>
+          <span>400×154×108mm</span>
+          <span>•</span>
+          <span id="hud-fps">60 FPS</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Toggle Button for Control Panel (Mobile & Desktop Collapse) -->
+  <button
+    id="btn-toggle-panel"
+    aria-label="操作パネル開閉"
+    class="fixed top-3 right-3 z-30 md-card md-ripple md-ripple-dark w-11 h-11 flex items-center justify-center cursor-pointer pointer-events-auto"
+    title="操作パネルの折りたたみ/展開"
+  >
+    <span id="icon-toggle-panel" class="material-icons-round text-xl">tune</span>
+  </button>
+
+  <!-- Material Design 2 Floating Inspector & Control Panel -->
+  <aside
+    id="control-panel"
+    class="fixed z-20 bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:top-16 sm:bottom-auto sm:w-[348px] max-h-[60vh] sm:max-h-[calc(100vh-80px)] md-card flex flex-col pointer-events-auto overflow-hidden"
+  >
+    <!-- Panel Header -->
+    <div class="px-4 py-2.5 border-b border-black/10 dark:border-white/10 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-1.5">
+        <span class="material-icons-round text-base text-[#0b6e3b] dark:text-emerald-400">precision_manufacturing</span>
+        <span class="text-xs font-bold uppercase tracking-wider rounded-gothic">FA11971 実寸3Dコントローラ</span>
+      </div>
+      <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[4px] bg-black/10 dark:bg-white/10">
+        1u = 1mm
+      </span>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="p-3.5 space-y-3.5 overflow-y-auto md-scroll text-xs">
+
+      <!-- 1. 視点プリセット切替 -->
+      <div>
+        <div class="font-bold opacity-80 mb-1.5 flex items-center gap-1 rounded-gothic">
+          <span class="material-icons-round text-sm">videocam</span>視点プリセット切替
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-preset="front" class="preset-btn md-ripple md-ripple-dark py-2 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer text-[11px]">
+            正面
+          </button>
+          <button data-preset="lookup" class="preset-btn md-ripple md-ripple-dark py-2 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer text-[11px]">
+            斜め下見上げ
+          </button>
+          <button data-preset="side" class="preset-btn md-ripple md-ripple-dark py-2 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer text-[11px]">
+            側面・銘板
+          </button>
+          <button data-preset="internal" class="preset-btn md-ripple md-ripple-dark py-2 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer text-[11px]">
+            内部構造点検
+          </button>
+          <button data-preset="bottom" class="preset-btn md-ripple md-ripple-dark py-2 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer text-[11px]">
+            底面・明かり窓
+          </button>
+          <button data-preset="back" class="preset-btn md-ripple md-ripple-dark py-2 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer text-[11px]">
+            背面・取付穴
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 点灯・パネル脱着・暗室・寸法線トグル群 -->
+      <div>
+        <div class="font-bold opacity-80 mb-1.5 flex items-center gap-1 rounded-gothic">
+          <span class="material-icons-round text-sm">toggle_on</span>動作・観察モード切替
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <!-- 点灯スイッチ -->
+          <button
+            id="btn-power"
+            class="md-ripple py-2.5 px-2.5 rounded-[4px] font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 bg-[#0b6e3b] text-white border-[#0b6e3b]"
+          >
+            <span id="icon-power" class="material-icons-round text-base">wb_incandescent</span>
+            <span id="label-power">点灯: ON</span>
+          </button>
+
+          <!-- パネル取り外しトグル -->
+          <button
+            id="btn-panel-detach"
+            class="md-ripple md-ripple-dark py-2.5 px-2.5 rounded-[4px] font-bold border border-black/15 dark:border-white/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span id="icon-panel" class="material-icons-round text-base">layers_clear</span>
+            <span id="label-panel">パネル: 装着</span>
+          </button>
+
+          <!-- 暗室モード切替 -->
+          <button
+            id="btn-darkroom"
+            class="md-ripple md-ripple-dark py-2.5 px-2.5 rounded-[4px] font-bold border border-black/15 dark:border-white/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span class="material-icons-round text-base">dark_mode</span>
+            <span id="label-darkroom">暗室モード: OFF</span>
+          </button>
+
+          <!-- ミリ寸法線オーバーレイ -->
+          <button
+            id="btn-dimensions"
+            class="md-ripple md-ripple-dark py-2.5 px-2.5 rounded-[4px] font-bold border border-black/15 dark:border-white/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span class="material-icons-round text-base">straighten</span>
+            <span id="label-dimensions">寸法線: OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. 劣化・熱変性シェーダースライダー -->
+      <div class="p-2.5 rounded-[4px] bg-black/[0.04] dark:bg-white/[0.06] space-y-2.5">
+        <div class="font-bold opacity-85 flex items-center justify-between rounded-gothic">
+          <span class="flex items-center gap-1">
+            <span class="material-icons-round text-sm text-amber-600">local_fire_department</span>
+            パネル劣化・熱変性シェーダー
+          </span>
+          <button id="btn-reset-aging" class="text-[10px] px-1.5 py-0.5 rounded-[4px] bg-black/10 dark:bg-white/10 hover:bg-[#0b6e3b] hover:text-white transition cursor-pointer">
+            標準経年
+          </button>
+        </div>
+
+        <!-- パネル焦げ（熱変性・炭化・膨れ歪み） -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="slider-scorch" class="font-medium flex items-center gap-1">
+              <span>パネル焦げ (FL10W熱変性・膨れ)</span>
+            </label>
+            <span id="val-scorch" class="font-mono font-bold text-[#0b6e3b] dark:text-emerald-400">18%</span>
+          </div>
+          <input id="slider-scorch" type="range" min="0" max="100" value="18" class="md-slider" />
+        </div>
+
+        <!-- パネル焼け（経年UV黄変・白濁・退色） -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="slider-uv" class="font-medium flex items-center gap-1">
+              <span>パネル焼け (経年UV黄変・白濁)</span>
+            </label>
+            <span id="val-uv" class="font-mono font-bold text-[#0b6e3b] dark:text-emerald-400">25%</span>
+          </div>
+          <input id="slider-uv" type="range" min="0" max="100" value="25" class="md-slider" />
+        </div>
+      </div>
+
+      <!-- 4. 画像逆算 実寸スペックサマリー -->
+      <div class="p-2.5 rounded-[4px] bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/5 space-y-1 text-[10.5px]">
+        <div class="font-bold text-[#0b6e3b] dark:text-emerald-400 flex items-center gap-1 mb-1">
+          <span class="material-icons-round text-xs">verified</span>添付写真・銘板からの実寸測定値
+        </div>
+        <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono opacity-85">
+          <span>外形 (W×H×D):</span><span class="text-right font-bold">400×154×108 mm</span>
+          <span>表示面 / 枠幅:</span><span class="text-right">375×127 / 13.5mm</span>
+          <span>底面明かり窓:</span><span class="text-right">208×54 mm プリズム</span>
+          <span>光源 / 制御箱:</span><span class="text-right">FL10W(330) / FK19401</span>
+          <span>文字高 (1:1):</span><span class="text-right">68.0 mm SVG等倍</span>
+          <span>定格 / 製造年:</span><span class="text-right">100V 50Hz 15W / S57</span>
+        </div>
+      </div>
+
+      <!-- 5. フッター・操作ガイド & クレジット -->
+      <div class="pt-2 border-t border-black/10 dark:border-white/10 text-[10px] opacity-80 space-y-1">
+        <div class="flex justify-between font-mono">
+          <span>Draw Calls / Triangles:</span>
+          <span id="hud-render-stats">0 / 0</span>
+        </div>
+        <div class="pt-1 flex items-center justify-between font-medium text-[11px]">
+          <span class="opacity-80">ドラッグ: 360°回転 / ピンチ: 拡大</span>
+          <span class="font-bold text-[#0b6e3b] dark:text-emerald-400">Made by Gemini4</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification (Replaces alert) -->
+  <div
+    id="toast-msg"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-[4px] bg-neutral-900/92 text-white text-xs font-medium shadow-lg pointer-events-none opacity-0 transition-opacity duration-300"
+  ></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. 実寸定数 (1.0 unit = 1.0 mm) — 添付写真 (FL10W=330mm基準) より逆算確定
+    // =========================================================================
+    const SPEC = {
+      W: 400.0,               // 全幅 400 mm
+      H: 154.0,               // 全高 154 mm
+      D: 108.0,               // 全奥行 108 mm (前面枠20 + スチール本体73 + 背面台15)
+      BEZEL_D: 20.0,          // 前面クリーム樹脂枠の奥行
+      BODY_D: 73.0,           // 中央スチール筐体の奥行
+      REAR_D: 15.0,           // 背面取付台の奥行
+      BEZEL_TB: 13.5,         // 上下ベゼル枠幅
+      BEZEL_LR: 12.5,         // 左右ベゼル枠幅
+      APERTURE_W: 375.0,      // 前面アクリル可視幅 (400 - 12.5*2)
+      APERTURE_H: 127.0,      // 前面アクリル可視高 (154 - 13.5*2)
+      WALL_T: 1.2,            // スチール筐体板厚 1.2 mm
+      WIN_W: 208.0,           // 底面明かり窓 幅 208 mm
+      WIN_D: 54.0,            // 底面明かり窓 奥行 54 mm
+      FL10_LEN: 330.0,        // 直管蛍光灯 FL10W 実寸管長 330 mm
+      FL10_DIA: 25.5,         // FL10W T8ガラス管径 25.5 mm
+      CHAR_HEIGHT_MM: 68.0    // 文字「非常口」基準高さ (1:1 等倍厳守)
+    };
+
+    // Z座標レイアウト (中心 z = 0)
+    // z = -54 .. -39 : 背面取付台 (15mm)
+    // z = -39 .. +34 : スチール本体 (73mm)
+    // z = +34 .. +54 : 前面樹脂枠 (20mm), アクリル板は z = +48.5mm 付近に収容
+    const Z_REAR_BACK  = -SPEC.D / 2;                   // -54
+    const Z_BODY_BACK  = Z_REAR_BACK + SPEC.REAR_D;     // -39
+    const Z_BODY_FRONT = Z_BODY_BACK + SPEC.BODY_D;     // +34
+    const Z_FRONT_FACE = SPEC.D / 2;                    // +54
+
+    // 添付ファイル「松下非常口フォント.txt」(viewBox="0 0 960 270") から抽出した
+    // 3文字それぞれの正確なベクター骨格パス（座標改変・非均等拡大は一切禁止）
+    const MATSUSHITA_SVG_GLYPHS = {
+      // 「非」: X=[132..309] (幅177, 中心220.5), Y=[45..225] (高180, 中心135)
+      hi: {
+        cx: 220.5,
+        cy: 135.0,
+        d: `M 186 45 H 206 V 152 C 206 186, 184 210, 149 224 L 138 207 C 168 197, 184 182, 186 163 H 132 V 144 H 186 V 123 H 132 V 104 H 186 V 82 H 132 V 63 H 186 Z
+            M 234 45 H 254 V 63 H 307 V 82 H 254 V 104 H 307 V 123 H 254 V 144 H 309 V 163 H 254 V 225 H 234 Z`
+      },
+      // 「常」: X=[386..568] (幅182, 中心477), Y=[36..228] (高192, 中心132)
+      jo: {
+        cx: 477.0,
+        cy: 132.0,
+        d: `M 467 40 H 487 V 66 H 506 L 528 36 L 543 48 L 527 66 H 568 V 105 H 548 V 84 H 406 V 105 H 386 V 66 H 427 L 411 48 L 426 36 L 448 66 H 467 Z
+            M 422 95 H 532 V 142 H 487 V 152 H 558 V 204 C 558 218, 550 225, 535 225 H 523 L 517 208 H 532 C 536 208, 538 206, 538 201 V 170 H 487 V 228 H 467 V 170 H 416 V 221 H 396 V 152 H 467 V 142 H 422 Z
+            M 442 110 V 127 H 512 V 110 Z`
+      },
+      // 「口」: X=[652..826] (幅174, 中心739), Y=[52..226] (高174, 中心139)
+      guchi: {
+        cx: 739.0,
+        cy: 139.0,
+        d: `M 652 52 H 826 V 226 H 805 V 219 H 673 V 226 H 652 Z
+            M 673 72 V 199 H 805 V 72 Z`
+      }
+    };
+
+    // =========================================================================
+    // 2. プロシージャル高精細テクスチャ生成ユーティリティ (外部URL完全非依存)
+    // =========================================================================
+    function createRoundedRectShape(w, h, r) {
+      const s = new THREE.Shape();
+      const x = -w / 2;
+      const y = -h / 2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y);
+      s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r);
+      s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h);
+      s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r);
+      s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    function createRoundedRectPath(w, h, r, cx = 0, cy = 0) {
+      const p = new THREE.Path();
+      const x = cx - w / 2;
+      const y = cy - h / 2;
+      p.moveTo(x + r, y);
+      p.lineTo(x + w - r, y);
+      p.quadraticCurveTo(x + w, y, x + w, y + r);
+      p.lineTo(x + w, y + h - r);
+      p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      p.lineTo(x + r, y + h);
+      p.quadraticCurveTo(x, y + h, x, y + h - r);
+      p.lineTo(x, y + r);
+      p.quadraticCurveTo(x, y, x + r, y);
+      return p;
+    }
+
+    // 決定論的疑似乱数（テクスチャ生成の再現性を確保）
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /**
+     * 添付写真の「オフホワイト・レザートーン/シボ焼付塗装スチール」の
+     * カラー / ラフネス / バンプマップをプロシージャル生成
+     */
+    function generatePebbledSteelMaps() {
+      const size = 512;
+      const rand = mulberry32(1982057);
+
+      const cCol = document.createElement('canvas');
+      const cBmp = document.createElement('canvas');
+      const cRgh = document.createElement('canvas');
+      cCol.width = cBmp.width = cRgh.width = size;
+      cCol.height = cBmp.height = cRgh.height = size;
+
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBmp.getContext('2d');
+      const ctxR = cRgh.getContext('2d');
+
+      // ベース色: 添付写真よりサンプリングした昭和57年製アイボリーホワイトグレー (#e0ded2)
+      ctxC.fillStyle = '#e0ded2';
+      ctxC.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, size, size);
+      ctxR.fillStyle = '#8a8a8a';
+      ctxR.fillRect(0, 0, size, size);
+
+      // シボ（レザートーン）微細凹凸粒子
+      for (let i = 0; i < 16000; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const r = 1.1 + rand() * 2.4;
+        const bright = rand() > 0.45;
+        ctxB.fillStyle = bright ? 'rgba(235,235,235,0.28)' : 'rgba(40,40,40,0.28)';
+        ctxB.beginPath();
+        ctxB.arc(x, y, r, 0, Math.PI * 2);
+        ctxB.fill();
+
+        ctxC.fillStyle = bright ? 'rgba(252,250,242,0.14)' : 'rgba(175,170,152,0.16)';
+        ctxC.beginPath();
+        ctxC.arc(x, y, r, 0, Math.PI * 2);
+        ctxC.fill();
+      }
+
+      // 経年による淡いヤニ・埃のムラ & 縁付近の赤サビ飛沫
+      for (let i = 0; i < 65; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const rad = 18 + rand() * 50;
+        const g = ctxC.createRadialGradient(x, y, 2, x, y, rad);
+        g.addColorStop(0, 'rgba(155, 138, 108, 0.08)');
+        g.addColorStop(1, 'rgba(155, 138, 108, 0.0)');
+        ctxC.fillStyle = g;
+        ctxC.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+
+        const rg = ctxR.createRadialGradient(x, y, 2, x, y, rad);
+        rg.addColorStop(0, 'rgba(210, 210, 210, 0.22)');
+        rg.addColorStop(1, 'rgba(128, 128, 128, 0.0)');
+        ctxR.fillStyle = rg;
+        ctxR.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+
+      // 微細なサビ点
+      for (let i = 0; i < 40; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        ctxC.fillStyle = `rgba(136, 72, 34, ${0.15 + rand() * 0.28})`;
+        ctxC.beginPath();
+        ctxC.arc(x, y, 0.8 + rand() * 2.2, 0, Math.PI * 2);
+        ctxC.fill();
+      }
+
+      const setup = (canvas, isColor) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 1.4);
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+
+      return {
+        map: setup(cCol, true),
+        bumpMap: setup(cBmp, false),
+        roughnessMap: setup(cRgh, false)
+      };
+    }
+
+    /**
+     * 前面クリーム樹脂枠の経年黄変・塗装剥がれ・擦れテクスチャ
+     */
+    function generateAgedBezelTexture() {
+      const w = 1024;
+      const h = 512;
+      const rand = mulberry32(4411);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // 添付写真 (1000008390/8391) の黄変クリームアイボリー色
+      ctx.fillStyle = '#e5dec4';
+      ctx.fillRect(0, 0, w, h);
+
+      // 緩やかな黄変グラデーション
+      for (let i = 0; i < 45; i++) {
+        const x = rand() * w;
+        const y = rand() * h;
+        const r = 35 + rand() * 90;
+        const g = ctx.createRadialGradient(x, y, 5, x, y, r);
+        g.addColorStop(0, 'rgba(196, 178, 126, 0.16)');
+        g.addColorStop(1, 'rgba(196, 178, 126, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+
+      // 経年の細かな擦り傷・縁の汚れ
+      for (let i = 0; i < 120; i++) {
+        const x = rand() * w;
+        const y = rand() * h;
+        ctx.fillStyle = `rgba(118, 102, 74, ${0.08 + rand() * 0.18})`;
+        ctx.fillRect(x, y, 2 + rand() * 14, 1 + rand() * 3);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 内部 FK19401 ブロック用の「結晶亜鉛メッキ鋼板（スパングル）」テクスチャ
+     */
+    function generateSpangledZincTexture() {
+      const size = 512;
+      const rand = mulberry32(9910);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#8b9296';
+      ctx.fillRect(0, 0, size, size);
+
+      // 多角形亜鉛結晶（スパングル模様）
+      for (let i = 0; i < 900; i++) {
+        const cx = rand() * size;
+        const cy = rand() * size;
+        const rad = 4 + rand() * 11;
+        const sides = 4 + Math.floor(rand() * 4);
+        const lum = Math.floor(110 + rand() * 75);
+        ctx.fillStyle = `rgba(${lum}, ${lum + 3}, ${lum + 6}, 0.55)`;
+        ctx.beginPath();
+        for (let k = 0; k < sides; k++) {
+          const a = (k / sides) * Math.PI * 2 + rand() * 0.5;
+          const px = cx + Math.cos(a) * rad;
+          const py = cy + Math.sin(a) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 前面表示パネル用 高精細テクスチャ (2048px級)
+     * 【絶対厳守】添付SVGの「非常口」パスを縦横等倍(1:1)で Path2D (evenodd) 描画
+     */
+    function generateExitFaceTexture() {
+      // アクリル板の物理縦横比 375 : 127 に完全一致させてピクセル縦横比 1:1 を保証
+      const cw = 2048;
+      const ch = Math.round(cw * (SPEC.APERTURE_H / SPEC.APERTURE_W)); // 694 px
+      const pxPerMm = cw / SPEC.APERTURE_W; // 5.461333 px/mm (X・Y完全同一)
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext('2d');
+
+      // 1. 濃緑地（JIS旧避難口グリーン・添付実物写真サンプリング）
+      ctx.fillStyle = '#007d50';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // ごく微細なアクリル板内部の拡散粒子テクスチャ
+      const rand = mulberry32(5757);
+      for (let i = 0; i < 2400; i++) {
+        const x = rand() * cw;
+        const y = rand() * ch;
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.014)' : 'rgba(0,30,18,0.018)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // 2. 添付SVG「非常口」の1:1等倍ベクター描画
+      // SVG内「非」の基準高さ = 180 SVG units → 物理 68.0 mm
+      const mmPerSvgUnit = SPEC.CHAR_HEIGHT_MM / 180.0; // 0.377778 mm / SVG unit
+      const uniformScale = mmPerSvgUnit * pxPerMm;     // X・Y完全に同一の単一スケール値!
+
+      // 文字間隔は自由調整ルールに従い、3文字「非常口」を375mm幅の中央に美しく均等配置
+      // (左右マージン約54mm、文字中心ピッチ 100mm)
+      const placements = [
+        { glyph: MATSUSHITA_SVG_GLYPHS.hi,    xMm: -100.0, yMm: 0.0 },
+        { glyph: MATSUSHITA_SVG_GLYPHS.jo,    xMm:    0.0, yMm: 0.0 },
+        { glyph: MATSUSHITA_SVG_GLYPHS.guchi, xMm:  100.0, yMm: 0.0 }
+      ];
+
+      ctx.fillStyle = '#f4f8f5';
+      for (const item of placements) {
+        const path = new Path2D(item.glyph.d);
+        ctx.save();
+        // パネル中心 (cw/2, ch/2) からの物理ミリ座標オフセット
+        const targetX = cw / 2 + item.xMm * pxPerMm;
+        const targetY = ch / 2 - item.yMm * pxPerMm;
+        ctx.translate(targetX, targetY);
+        // 【絶対厳守】scaleX === scaleY の完全1:1等倍スケーリング
+        ctx.scale(uniformScale, uniformScale);
+        ctx.translate(-item.glyph.cx, -item.glyph.cy);
+        ctx.fill(path, 'evenodd');
+        ctx.restore();
+      }
+
+      // マスク専用テクスチャ（白文字領域 = 1.0, 緑地領域 = 0.0）も同時生成しシェーダー透過率を物理分離
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = cw;
+      maskCanvas.height = ch;
+      const mctx = maskCanvas.getContext('2d');
+      mctx.fillStyle = '#000000';
+      mctx.fillRect(0, 0, cw, ch);
+      mctx.fillStyle = '#ffffff';
+      for (const item of placements) {
+        const path = new Path2D(item.glyph.d);
+        mctx.save();
+        mctx.translate(cw / 2 + item.xMm * pxPerMm, ch / 2 - item.yMm * pxPerMm);
+        mctx.scale(uniformScale, uniformScale);
+        mctx.translate(-item.glyph.cx, -item.glyph.cy);
+        mctx.fill(path, 'evenodd');
+        mctx.restore();
+      }
+
+      const colorTex = new THREE.CanvasTexture(canvas);
+      colorTex.colorSpace = THREE.SRGBColorSpace;
+      colorTex.anisotropy = 8;
+
+      const maskTex = new THREE.CanvasTexture(maskCanvas);
+      maskTex.anisotropy = 8;
+
+      return { colorTex, maskTex };
+    }
+
+    /**
+     * 底面「明かり窓 (208 × 54 mm)」のハニカム・プリズム格子レンズテクスチャ
+     * 添付写真 (1000008391.jpg) の六角形プリズム配列と経年アンバー黄変を再現
+     */
+    function generateHoneycombLensMaps() {
+      const cw = 1024;
+      const ch = 266; // 208 : 54 比率一致
+      const cCol = document.createElement('canvas');
+      const cBmp = document.createElement('canvas');
+      cCol.width = cBmp.width = cw;
+      cCol.height = cBmp.height = ch;
+
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBmp.getContext('2d');
+
+      // 経年アンバー化した透明ポリスチレン樹脂ベース
+      ctxC.fillStyle = '#6c5a34';
+      ctxC.fillRect(0, 0, cw, ch);
+      ctxB.fillStyle = '#303030';
+      ctxB.fillRect(0, 0, cw, ch);
+
+      const r = 10.5;
+      const dx = r * 1.5;
+      const dy = r * Math.sqrt(3);
+
+      for (let col = -1; col < cw / dx + 2; col++) {
+        for (let row = -1; row < ch / dy + 2; row++) {
+          const cx = col * dx;
+          const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+
+          // プリズムセル（六角形）
+          const drawHex = (ctx, radius) => {
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k * Math.PI) / 3;
+              const px = cx + Math.cos(a) * radius;
+              const py = cy + Math.sin(a) * radius;
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          };
+
+          // 立体感あるプリズム面グラデーション
+          const g = ctxC.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, r);
+          g.addColorStop(0, '#c8b482');
+          g.addColorStop(0.65, '#867247');
+          g.addColorStop(1, '#3e331e');
+          ctxC.fillStyle = g;
+          drawHex(ctxC, r - 0.8);
+          ctxC.fill();
+
+          ctxC.strokeStyle = 'rgba(225, 208, 162, 0.35)';
+          ctxC.lineWidth = 1.0;
+          ctxC.stroke();
+
+          // バンプマップ
+          const gb = ctxB.createRadialGradient(cx, cy, 1, cx, cy, r);
+          gb.addColorStop(0, '#ffffff');
+          gb.addColorStop(0.8, '#888888');
+          gb.addColorStop(1, '#101010');
+          ctxB.fillStyle = gb;
+          drawHex(ctxB, r - 0.6);
+          ctxB.fill();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(cBmp);
+      return { map, bumpMap };
+    }
+
+    /**
+     * 添付側面写真 (1000008395.jpg) の銘板・黒認定シール・電池交換'02シールを
+     * 一字一句正確にプロシージャル描画
+     */
+    function generateSideRatingPlateTexture() {
+      const w = 1024;
+      const h = 420;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // 経年金属アルミ蒸着シール地
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#c6cdd0');
+      bg.addColorStop(0.5, '#d8dfe2');
+      bg.addColorStop(1, '#b6bec2');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // 添付写真特有の四辺の経年接着剤変色（黄褐色のまだら腐食縁）
+      const rand = mulberry32(11971);
+      for (let i = 0; i < 320; i++) {
+        const edge = Math.floor(rand() * 4);
+        let x, y;
+        if (edge === 0) { x = rand() * 58; y = rand() * h; }
+        else if (edge === 1) { x = w - rand() * 52; y = rand() * h; }
+        else if (edge === 2) { x = rand() * w; y = rand() * 28; }
+        else { x = rand() * w; y = h - rand() * 32; }
+        ctx.fillStyle = `rgba(115, 92, 42, ${0.14 + rand() * 0.34})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 4 + rand() * 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 左上: 松下電工グリーン角ロゴ
+      ctx.fillStyle = '#006e54';
+      ctx.fillRect(26, 22, 92, 92);
+      ctx.strokeStyle = '#d4e2dd';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(35, 31, 74, 74);
+      ctx.fillStyle = '#d4e2dd';
+      ctx.font = 'bold 21px "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('松下電工', 72, 76);
+
+      // タイトル行（青緑）
+      ctx.fillStyle = '#0c5c75';
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 46px "Noto Sans JP", sans-serif';
+      ctx.fillText('小形', 148, 78);
+      ctx.font = 'bold 26px "Noto Sans JP", sans-serif';
+      ctx.fillText('避 難 口', 252, 52);
+      ctx.fillText('室内通路', 252, 82);
+      ctx.font = 'bold 42px "Noto Sans JP", sans-serif';
+      ctx.fillText('誘導灯（両用型）', 368, 76);
+
+      // 型式・品番ブロック（濃紺/黒）
+      ctx.fillStyle = '#1b262c';
+      ctx.font = 'bold 30px "Roboto", "Noto Sans JP", sans-serif';
+      ctx.fillText('SH1-FSF10-101    SH1-FPF10-101', 178, 134);
+      ctx.fillText('SH1-FBF10-101    ST1-FPF12-101', 178, 174);
+      ctx.font = 'bold 34px "Roboto", "Noto Sans JP", sans-serif';
+      ctx.fillText('FA11971（電池内蔵）     グロー式', 172, 220);
+
+      // 左側 製造年刻印 (S-57 / 20928)
+      ctx.font = 'bold 28px "Roboto", monospace';
+      ctx.fillText('S-57', 42, 250);
+      ctx.fillText('20928', 32, 290);
+
+      // 電気定格・適合ランプ・蓄電池データ
+      ctx.font = 'bold 23px "Roboto", "Noto Sans JP", sans-serif';
+      ctx.fillText('100V   0.24A   15W     ランプ 1×FL10(10W)', 172, 256);
+      ctx.fillText('電池    Ni-Cd蓄電池 3.6V    1200mAh', 308, 286);
+      ctx.fillText('非常時   ランプ   1×FL10(10W)         K.E.K', 172, 314);
+      ctx.fillText('光束標準電圧  3.3V', 308, 342);
+      ctx.font = 'bold 22px "Roboto", monospace';
+      ctx.fillText('<◎1AS112-54>', 656, 366);
+
+      // 下段: 50Hz 松下電工株式会社（グリーン）
+      ctx.fillStyle = '#006a52';
+      ctx.font = 'bold 46px "Roboto", sans-serif';
+      ctx.fillText('50Hz', 28, 404);
+      ctx.font = 'bold 38px "Noto Sans JP", sans-serif';
+      ctx.fillText('松下電工株式会社', 172, 404);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    /**
+     * 黒認定シール（誘導灯認定委員会）円形銀箔ステッカー
+     */
+    function generateBlackCertSealTexture() {
+      const s = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = s;
+      canvas.height = s;
+      const ctx = canvas.getContext('2d');
+      const c = s / 2;
+
+      ctx.clearRect(0, 0, s, s);
+
+      // 銀箔ベース円
+      const g = ctx.createLinearGradient(0, 0, s, s);
+      g.addColorStop(0, '#cfd6d8');
+      g.addColorStop(0.5, '#eef3f5');
+      g.addColorStop(1, '#a9b3b8');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(c, c, 240, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 同心黒リング（外輪・内輪）
+      ctx.strokeStyle = '#181c1e';
+      ctx.lineWidth = 34;
+      ctx.beginPath();
+      ctx.arc(c, c, 200, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.arc(c, c, 128, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 中央文字「認定」
+      ctx.fillStyle = '#14181a';
+      ctx.font = 'bold 76px "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('認定', c, c - 4);
+
+      // 下部「誘導灯認定委員会」白帯＋文字
+      ctx.fillStyle = '#d8e0e2';
+      ctx.fillRect(c - 10, c + 92, 230, 56);
+      ctx.fillStyle = '#14181a';
+      ctx.font = 'bold 30px "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('誘導灯認定委員会', c - 4, c + 122);
+      ctx.font = '18px monospace';
+      ctx.fillText('10 82 Jun 30', c + 78, c + 162);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 「電池交換 '02」丸形ステッカー
+     */
+    function generateBatterySealTexture() {
+      const s = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = s;
+      canvas.height = s;
+      const ctx = canvas.getContext('2d');
+      const c = s / 2;
+
+      ctx.fillStyle = '#ded9c8';
+      ctx.beginPath();
+      ctx.arc(c, c, 122, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#605c4f';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(c, c, 108, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate(-0.28);
+      ctx.fillStyle = '#2d2b25';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 34px "Noto Sans JP", sans-serif';
+      ctx.fillText('電池交換', 0, -16);
+      ctx.font = 'bold 74px "Roboto", sans-serif';
+      ctx.fillText("'02", 0, 54);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 内部「FK19401 (10W用) 蛍光灯用誘導灯ブロック」黄色銘板テクスチャ
+     * 添付写真 (1000008397.jpg) の文字・ナショナルNマーク・結線図を忠実再現
+     */
+    function generateFK19401PlateTexture() {
+      const w = 1024;
+      const h = 420;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // 経年黄土色アルミ銘板
+      ctx.fillStyle = '#b49452';
+      ctx.fillRect(0, 0, w, h);
+
+      // 外枠
+      ctx.strokeStyle = '#1f1c16';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
+
+      // 左上 ナショナル N マーク
+      ctx.strokeStyle = '#1b1812';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(36, 36, 138, 102);
+      ctx.fillStyle = '#1b1812';
+      ctx.font = 'bold 72px "Roboto", sans-serif';
+      ctx.fillText('N', 78, 108);
+      ctx.fillStyle = '#b49452';
+      ctx.fillRect(46, 78, 118, 26);
+      ctx.fillStyle = '#1b1812';
+      ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+      ctx.fillText('ナショナル', 55, 98);
+
+      // タイトル
+      ctx.font = 'bold 36px "Noto Sans JP", sans-serif';
+      ctx.fillText('蛍光灯用誘導灯ブロック', 202, 74);
+      ctx.fillStyle = '#1b1812';
+      ctx.fillRect(646, 40, 290, 42);
+      ctx.fillStyle = '#b49452';
+      ctx.font = 'bold 24px "Noto Sans JP", sans-serif';
+      ctx.fillText('バッテリモニター付', 666, 69);
+
+      ctx.fillStyle = '#1b1812';
+      ctx.font = 'bold 44px "Roboto", "Noto Sans JP", sans-serif';
+      ctx.fillText('FK19401 (10W用)', 202, 128);
+
+      // 常用時 / 非常時スペック
+      ctx.font = 'bold 28px "Noto Sans JP", sans-serif';
+      ctx.fillText('常用時', 110, 198);
+      ctx.fillText('非常時', 376, 198);
+
+      ctx.font = 'bold 22px "Noto Sans JP", "Roboto", sans-serif';
+      ctx.fillText('電源電圧 AC100V', 40, 238);
+      ctx.fillText('周 波 数 50/60Hz', 40, 268);
+      ctx.fillText('入力電流 20mA', 40, 298);
+      ctx.fillText('入力電力 2W', 40, 328);
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText('S-57  20928', 110, 362);
+
+      ctx.font = 'bold 22px "Noto Sans JP", "Roboto", sans-serif';
+      ctx.fillText('Ni-Cd蓄電池 3.6V', 310, 238);
+      ctx.fillText('          1200mAh', 310, 266);
+      ctx.fillText('光束標準電圧 3.3V', 310, 296);
+      ctx.fillText('光  束  比 40±4%', 310, 324);
+      ctx.fillText('適合ランプ FL10', 310, 352);
+
+      // 右側 結線図
+      ctx.font = 'bold 22px "Noto Sans JP", sans-serif';
+      ctx.fillText('結線図', 762, 128);
+      ctx.strokeStyle = '#1b1812';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(720, 148, 175, 42);
+      ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+      ctx.fillText('ランプ', 776, 176);
+      ctx.strokeRect(665, 224, 110, 96);
+      ctx.strokeRect(805, 215, 110, 112);
+      ctx.beginPath();
+      ctx.moveTo(720, 169); ctx.lineTo(685, 169); ctx.lineTo(685, 224);
+      ctx.moveTo(895, 169); ctx.lineTo(925, 169); ctx.lineTo(925, 260);
+      ctx.moveTo(665, 278); ctx.lineTo(615, 278);
+      ctx.stroke();
+      ctx.font = '18px "Roboto", sans-serif';
+      ctx.fillText('AC100V', 606, 304);
+      ctx.fillText('モニターランプ', 748, 356);
+
+      // 最下部 メーカー名
+      ctx.font = 'bold 34px "Noto Sans JP", sans-serif';
+      ctx.fillText('松下電工株式会社', 284, 392);
+      ctx.font = 'bold 22px "Roboto", monospace';
+      ctx.fillText('㊁UFIH-38', 696, 392);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    /**
+     * 磁気安定器用の NATIONAL 水色銘板テクスチャ
+     */
+    function generateBallastLabelTexture() {
+      const w = 512;
+      const h = 220;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#8cc2d8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#14384a';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      ctx.fillStyle = '#0e2d3d';
+      ctx.font = 'bold 36px "Roboto", sans-serif';
+      ctx.fillText('NATIONAL', 32, 62);
+      ctx.font = 'bold 26px "Noto Sans JP", sans-serif';
+      ctx.fillText('蛍光灯安定器  FL10用', 226, 60);
+
+      ctx.font = 'bold 24px "Roboto", monospace';
+      ctx.fillText('FZ10112A  100V  50Hz  0.22A', 32, 114);
+      ctx.fillText('グロー式 (FG-7E)   力率 低', 32, 152);
+      ctx.font = 'bold 22px "Noto Sans JP", sans-serif';
+      ctx.fillText('松下電工株式会社  JIS C 8108', 32, 192);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 背面パネル (1000008393.jpg) のプレスノックアウト・サビ穴ディテールテクスチャ
+     */
+    function generateRearPlateDetailTexture() {
+      const w = 1024;
+      const h = 384;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // ペブルドオフホワイト地
+      ctx.fillStyle = '#dedcd0';
+      ctx.fillRect(0, 0, w, h);
+
+      const rand = mulberry32(8393);
+      for (let i = 0; i < 14000; i++) {
+        const x = rand() * w;
+        const y = rand() * h;
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,250,0.2)' : 'rgba(155,150,136,0.22)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // 縁の塗装擦れ・糊跡（添付写真上部エッジ再現）
+      for (let i = 0; i < 95; i++) {
+        const x = rand() * w;
+        ctx.fillStyle = 'rgba(176, 166, 140, 0.35)';
+        ctx.fillRect(x, 0, 6 + rand() * 24, 4 + rand() * 14);
+      }
+
+      // 中央円形ノックアウト刻印 (Ø 22mm)
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.strokeStyle = 'rgba(95, 92, 82, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx - 12, cy, 30, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 左中央ダルマ穴ノックアウト刻印
+      ctx.beginPath();
+      ctx.arc(cx - 86, cy, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeRect(cx - 134, cy - 5, 38, 10);
+
+      // 右中央 00 縦長楕円ノックアウト刻印
+      ctx.strokeRect(cx + 76, cy - 16, 14, 32);
+      ctx.strokeRect(cx + 100, cy - 16, 14, 32);
+
+      // 左側 縦長貫通穴＋周囲の赤サビ滲み
+      const lx = w * 0.11;
+      const gRust = ctx.createRadialGradient(lx, cy + 4, 4, lx, cy + 4, 26);
+      gRust.addColorStop(0, 'rgba(148, 82, 32, 0.58)');
+      gRust.addColorStop(1, 'rgba(148, 82, 32, 0)');
+      ctx.fillStyle = gRust;
+      ctx.fillRect(lx - 28, cy - 24, 56, 56);
+      ctx.fillStyle = '#181a19';
+      ctx.beginPath();
+      ctx.roundRect(lx - 7, cy - 16, 14, 32, 7);
+      ctx.fill();
+
+      // 右側 ダルマ取付貫通穴
+      const rx = w * 0.86;
+      ctx.fillStyle = '#202221';
+      ctx.beginPath();
+      ctx.arc(rx - 8, cy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(rx, cy - 7, 26, 14, 6);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. 表示パネル用カスタムシェーダー (透過光ムラ + 熱変性焦げ/膨れ + UV黄変)
+    // =========================================================================
+    function createExitPanelShaderMaterial(colorTex, maskTex) {
+      return new THREE.ShaderMaterial({
+        transparent: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uColorMap:  { value: colorTex },
+          uMaskMap:   { value: maskTex },
+          uPower:     { value: 1.0 },       // 0.0 (消灯) .. 1.0 (点灯)
+          uFlicker:   { value: 1.0 },       // 蛍光灯微細フリッカー係数
+          uScorch:    { value: 0.18 },      // パネル焦げ・熱変性・膨れ歪み (0..1)
+          uUvAge:     { value: 0.25 },      // 経年UV黄変・白濁・緑退色 (0..1)
+          uAmbient:   { value: 1.0 },       // 環境光レベル (暗室モードで低下)
+          uTime:      { value: 0.0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uColorMap;
+          uniform sampler2D uMaskMap;
+          uniform float uPower;
+          uniform float uFlicker;
+          uniform float uScorch;
+          uniform float uUvAge;
+          uniform float uAmbient;
+          uniform float uTime;
+
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+
+          // 軽量2Dバリューノイズ（熱膨れ気泡・焦げムラ・埃ラフネス用）
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+              u.y
+            );
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p *= 2.08;
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            // パネル物理座標 (mm): x in [-187.5, 187.5], y in [-63.5, 63.5]
+            vec2 mmPos = (vUv - 0.5) * vec2(375.0, 127.0);
+
+            // FL10W 直管蛍光灯の熱源プロファイル (長さ330mm, 軸 y = -6mm)
+            float tubeDistY = abs(mmPos.y + 6.0);
+            float tubeSpanX = smoothstep(182.0, 138.0, abs(mmPos.x));
+            float heatCore = exp(-pow(tubeDistY / 26.0, 2.0)) * tubeSpanX;
+
+            // 管端電極（フィラメント部 x = ±148mm）の局所高温ホットスポット
+            float endHotL = exp(-dot((mmPos - vec2(-148.0, -6.0)) / vec2(26.0, 22.0), (mmPos - vec2(-148.0, -6.0)) / vec2(26.0, 22.0)));
+            float endHotR = exp(-dot((mmPos - vec2( 148.0, -6.0)) / vec2(26.0, 22.0), (mmPos - vec2( 148.0, -6.0)) / vec2(26.0, 22.0)));
+            float heatZone = clamp(heatCore * 0.85 + (endHotL + endHotR) * 0.55, 0.0, 1.25);
+
+            // 熱変性による微小な気泡膨れ歪み（UV屈折 + 法線擾乱）
+            float blisterNoise = fbm(mmPos * 0.095 + vec2(3.1, 1.7));
+            float blisterBump = smoothstep(0.45, 0.85, blisterNoise) * heatZone * uScorch;
+            vec2 uvWarped = vUv + vec2(
+              (noise(mmPos * 0.16) - 0.5),
+              (noise(mmPos * 0.16 + 7.3) - 0.5)
+            ) * 0.0042 * blisterBump;
+
+            vec3 baseColor = texture2D(uColorMap, uvWarped).rgb;
+            float letterMask = texture2D(uMaskMap, uvWarped).r;
+
+            // 1. 経年UV劣化（黄変・白濁・濃緑の退色）
+            float uvMottle = 0.72 + 0.28 * fbm(mmPos * 0.025 + vec2(11.4, 2.2));
+            float age = uUvAge * uvMottle;
+
+            // 濃緑地はややくすんだ青黄緑・白濁へ退色、白文字はクリーム黄変
+            vec3 fadedGreen = mix(baseColor, vec3(0.08, 0.36, 0.27), age * 0.52);
+            vec3 yellowedWhite = mix(vec3(0.96, 0.99, 0.97), vec3(0.92, 0.85, 0.62), age * 0.68);
+            vec3 agedAlbedo = mix(fadedGreen, yellowedWhite, letterMask);
+
+            // 白濁ヘイズ（アクリル表面の紫外線微細クラック）
+            float haze = age * 0.16 * (0.65 + 0.35 * fbm(mmPos * 0.06));
+            agedAlbedo = mix(agedAlbedo, vec3(0.76, 0.78, 0.72), haze * (1.0 - letterMask * 0.6));
+
+            // 2. 熱変性による焦げ・褐色化・炭化
+            float scorchPattern = heatZone * (0.65 + 0.55 * fbm(mmPos * 0.045 + vec2(4.2, 8.8)));
+            float brownAmt = clamp(scorchPattern * uScorch * 1.35, 0.0, 1.0);
+            float charAmt  = smoothstep(0.52, 1.05, scorchPattern * uScorch * 1.45);
+
+            vec3 scorchTint = mix(vec3(0.42, 0.23, 0.07), vec3(0.07, 0.04, 0.02), charAmt);
+            vec3 surfaceAlbedo = mix(agedAlbedo, scorchTint, brownAmt * 0.88);
+
+            // 3. 背面からの蛍光灯透過光（サブサーフェス輝度分布）
+            float tubeLightY = exp(-pow(tubeDistY / 44.0, 2.0));
+            float tubeLightX = smoothstep(205.0, 145.0, abs(mmPos.x));
+            // 管端黒化（劣化が進むと左右端の輝度が低下）
+            float endBlackening = 1.0 - (endHotL + endHotR) * uScorch * 0.42;
+            // 左上の FK19401 金属ボックスによるわずかな背後シャドウ
+            float blockShadow = 1.0 - 0.18 * smoothstep(-25.0, -60.0, mmPos.x) * smoothstep(18.0, 48.0, mmPos.y);
+            // パネル外周（ベゼル付近）のわずかな減光
+            float edgeVignette = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
+                               * smoothstep(0.0, 0.11, vUv.y) * smoothstep(1.0, 0.89, vUv.y);
+
+            float backlight = (0.48 + 0.68 * tubeLightY * tubeLightX) * endBlackening * blockShadow * (0.72 + 0.28 * edgeVignette);
+            // 焦げ・炭化部位は光を遮断して暗く沈む
+            float scorchBlock = 1.0 - brownAmt * 0.55 - charAmt * 0.42;
+
+            // 点灯時の透過色（白文字は高輝度、緑地はエメラルド透過）
+            vec3 litGreen = mix(vec3(0.02, 0.62, 0.37), vec3(0.16, 0.55, 0.36), age * 0.45);
+            vec3 litWhite = mix(vec3(1.18, 1.24, 1.15), vec3(1.12, 0.96, 0.66), age * 0.65);
+            vec3 emissiveColor = mix(litGreen, litWhite, letterMask);
+            emissiveColor = mix(emissiveColor, vec3(0.28, 0.11, 0.02), brownAmt * 0.82);
+            emissiveColor *= backlight * scorchBlock * uPower * uFlicker * 1.48;
+
+            // 4. 消灯時・環境光反射（アクリル光沢 + 内部シルエットのうっすら透過）
+            // 消灯時の半透明ダークグリーン奥行き（蛍光灯管の淡いシルエット）
+            float unlitTubeGhost = exp(-pow(tubeDistY / 13.5, 2.0)) * tubeSpanX * 0.075 * (1.0 - letterMask * 0.5);
+            vec3 unlitColor = surfaceAlbedo * (0.24 + 0.58 * uAmbient) * mix(0.62, 0.92, letterMask)
+                            + vec3(0.18, 0.32, 0.24) * unlitTubeGhost * (0.4 + 0.6 * uAmbient);
+
+            // 5. アクリル表面のフレネル反射＋微細指紋・埃ラフネス＋熱膨れ法線揺らぎ
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 N = normalize(vWorldNormal + vec3(
+              (noise(mmPos * 0.22) - 0.5) * 0.32 * blisterBump,
+              (noise(mmPos * 0.22 + 5.1) - 0.5) * 0.32 * blisterBump,
+              0.0
+            ));
+            vec3 L = normalize(vec3(0.35, 0.72, 0.62));
+            vec3 H = normalize(L + V);
+
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.2);
+            float dustRough = fbm(mmPos * 0.075);
+            float shininess = mix(96.0, 22.0, clamp(uUvAge * 0.55 + blisterBump * 0.7 + dustRough * 0.2, 0.0, 1.0));
+            float spec = pow(max(dot(N, H), 0.0), shininess) * (0.28 + 0.55 * uAmbient);
+            vec3 reflection = (vec3(0.85, 0.92, 0.90) * fresnel * 0.26 + vec3(1.0) * spec) * (0.18 + 0.82 * uAmbient);
+
+            // 最終合成
+            vec3 finalColor = mix(unlitColor, surfaceAlbedo * 0.18 * uAmbient, uPower) + emissiveColor + reflection;
+            gl_FragColor = vec4(finalColor, 1.0);
+          }
+        `
+      });
+    }
+
+    // =========================================================================
+    // 4. ベースエンジン MojidakeGameEngine（添付 index.html より継承基盤）
+    // =========================================================================
+    class MojidakeGameEngine {
+      constructor(containerEl) {
+        this.container = containerEl;
+        this.clock = new THREE.Clock();
+        this.frameCount = 0;
+        this.fpsAccum = 0;
+        this.currentFps = 60;
+
+        this.cameraAnim = {
+          active: false,
+          startPos: new THREE.Vector3(),
+          endPos: new THREE.Vector3(),
+          startTarget: new THREE.Vector3(),
+          endTarget: new THREE.Vector3(),
+          progress: 0
+        };
+
+        this._initRenderer();
+        this._initSceneAndCamera();
+        this._initLights();
+        this._initControls();
+        this._bindBaseEvents();
+      }
+
+      _initRenderer() {
+        this.renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.05;
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.container.appendChild(this.renderer.domElement);
+      }
+
+      _initSceneAndCamera() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x212624);
+
+        this.camera = new THREE.PerspectiveCamera(
+          40,
+          window.innerWidth / window.innerHeight,
+          1.0,
+          12000.0
+        );
+        // 初期視点: 誘導灯の全体バランスと厚み・明かり窓が美しく見える斜め正面
+        this.camera.position.set(175, -55, 520);
+
+        const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+        this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+        this.scene.environmentIntensity = 0.65;
+      }
+
+      _initLights() {
+        this.hemiLight = new THREE.HemisphereLight(0xf2f7f4, 0x303633, 0.92);
+        this.scene.add(this.hemiLight);
+
+        this.dirLight = new THREE.DirectionalLight(0xfffdf8, 1.25);
+        this.dirLight.position.set(320, 440, 460);
+        this.dirLight.castShadow = true;
+        this.dirLight.shadow.mapSize.set(2048, 2048);
+        this.dirLight.shadow.camera.near = 20;
+        this.dirLight.shadow.camera.far = 2000;
+        const ext = 380;
+        this.dirLight.shadow.camera.left = -ext;
+        this.dirLight.shadow.camera.right = ext;
+        this.dirLight.shadow.camera.top = ext;
+        this.dirLight.shadow.camera.bottom = -ext;
+        this.dirLight.shadow.bias = -0.0004;
+        this.scene.add(this.dirLight);
+
+        // 背面・側面観察時の補助フィルライト
+        this.backFillLight = new THREE.DirectionalLight(0xdce8e4, 0.45);
+        this.backFillLight.position.set(-340, -180, -400);
+        this.scene.add(this.backFillLight);
+      }
+
+      _initControls() {
+        this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.orbitControls.enableDamping = true;
+        this.orbitControls.dampingFactor = 0.068;
+        // 要件: minDistance = 80, maxDistance = 3000, 360°自由観察
+        this.orbitControls.minDistance = 80;
+        this.orbitControls.maxDistance = 3000;
+        this.orbitControls.minPolarAngle = 0.01;
+        this.orbitControls.maxPolarAngle = Math.PI - 0.01;
+        this.orbitControls.target.set(0, 0, 0);
+      }
+
+      animateCameraTo(posArr, targetArr) {
+        this.cameraAnim.startPos.copy(this.camera.position);
+        this.cameraAnim.endPos.set(...posArr);
+        this.cameraAnim.startTarget.copy(this.orbitControls.target);
+        this.cameraAnim.endTarget.set(...targetArr);
+        this.cameraAnim.progress = 0;
+        this.cameraAnim.active = true;
+      }
+
+      showToast(msg) {
+        const el = document.getElementById('toast-msg');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.style.opacity = '0';
+        }, 2100);
+      }
+
+      _bindBaseEvents() {
+        // Material Design 2 リップルエフェクト
+        document.addEventListener('pointerdown', (e) => {
+          const target = e.target.closest('.md-ripple');
+          if (!target) return;
+          const rect = target.getBoundingClientRect();
+          const wave = document.createElement('span');
+          const diameter = Math.max(rect.width, rect.height);
+          wave.style.width = wave.style.height = `${diameter}px`;
+          wave.style.left = `${e.clientX - rect.left - diameter / 2}px`;
+          wave.style.top = `${e.clientY - rect.top - diameter / 2}px`;
+          wave.className = 'md-ripple-wave';
+          target.appendChild(wave);
+          setTimeout(() => wave.remove(), 600);
+        });
+
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      }
+
+      onUpdate(dt, elapsed) {
+        // サブクラスでオーバーライド
+      }
+
+      start() {
+        const tick = () => {
+          requestAnimationFrame(tick);
+          const dt = Math.min(this.clock.getDelta(), 0.05);
+          const elapsed = this.clock.elapsedTime;
+
+          // FPS・ドローコール計測
+          this.frameCount += 1;
+          this.fpsAccum += dt;
+          if (this.fpsAccum >= 0.45) {
+            this.currentFps = Math.round(this.frameCount / this.fpsAccum);
+            const fpsEl = document.getElementById('hud-fps');
+            const statsEl = document.getElementById('hud-render-stats');
+            if (fpsEl) fpsEl.textContent = `${this.currentFps} FPS`;
+            if (statsEl) {
+              statsEl.textContent = `${this.renderer.info.render.calls} / ${this.renderer.info.render.triangles.toLocaleString()}`;
+            }
+            this.frameCount = 0;
+            this.fpsAccum = 0;
+          }
+
+          // カメラ補間
+          if (this.cameraAnim.active) {
+            this.cameraAnim.progress = Math.min(1.0, this.cameraAnim.progress + dt * 2.1);
+            const ease = 1.0 - Math.pow(1.0 - this.cameraAnim.progress, 3);
+            this.camera.position.lerpVectors(this.cameraAnim.startPos, this.cameraAnim.endPos, ease);
+            this.orbitControls.target.lerpVectors(this.cameraAnim.startTarget, this.cameraAnim.endTarget, ease);
+            if (this.cameraAnim.progress >= 1.0) this.cameraAnim.active = false;
+          }
+
+          this.onUpdate(dt, elapsed);
+          this.orbitControls.update();
+          this.renderer.render(this.scene, this.camera);
+        };
+        tick();
+      }
+    }
+
+    // =========================================================================
+    // 5. 松下電工 FA11971 実寸3D誘導灯ビューアエンジン（継承・拡張）
+    // =========================================================================
+    class FA11971ExitSignEngine extends MojidakeGameEngine {
+      constructor(containerEl) {
+        super(containerEl);
+
+        this.state = {
+          powerOn: true,
+          powerCurrent: 1.0,
+          startupBlinkTimer: 0.0,
+          panelDetached: false,
+          panelSlide: 0.0,         // 0.0 = 装着, 1.0 = 取り外し
+          darkRoom: false,
+          showDimensions: false,
+          scorch: 0.18,
+          uvAge: 0.25,
+          panelCollapsed: false
+        };
+
+        this.signRoot = new THREE.Group();
+        this.scene.add(this.signRoot);
+
+        this._buildStudioFloor();
+        this._buildMaterials();
+        this._buildSteelChassis();
+        this._buildBottomLightWindowAndDetails();
+        this._buildSideAndRearDetails();
+        this._buildInteriorComponents();
+        this._buildFrontPanelAssembly();
+        this._buildRealLightSources();
+        this._buildDimensionOverlay();
+        this._bindUI();
+      }
+
+      /**
+       * 明かり窓からの配光を受ける仮想床面（下方 y = -280mm に配置し底面観察を妨げない）
+       */
+      _buildStudioFloor() {
+        const floorGeo = new THREE.PlaneGeometry(2400, 2400);
+        const floorMat = new THREE.MeshStandardMaterial({
+          color: 0x262b29,
+          roughness: 0.88,
+          metalness: 0.05
+        });
+        this.floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        this.floorMesh.rotation.x = -Math.PI / 2;
+        this.floorMesh.position.y = -280;
+        this.floorMesh.receiveShadow = true;
+        this.scene.add(this.floorMesh);
+
+        // ごく淡い空間スケールグリッド（100mm間隔）
+        this.floorGrid = new THREE.GridHelper(1600, 16, 0x1a5c3c, 0x353c39);
+        this.floorGrid.position.y = -279.5;
+        this.floorGrid.material.opacity = 0.22;
+        this.floorGrid.material.transparent = true;
+        this.scene.add(this.floorGrid);
+      }
+
+      _buildMaterials() {
+        const steelMaps = generatePebbledSteelMaps();
+        this.steelMat = new THREE.MeshStandardMaterial({
+          map: steelMaps.map,
+          bumpMap: steelMaps.bumpMap,
+          bumpScale: 0.65,
+          roughnessMap: steelMaps.roughnessMap,
+          roughness: 0.56,
+          metalness: 0.18
+        });
+
+        this.steelInnerMat = new THREE.MeshStandardMaterial({
+          color: 0xd0cec2,
+          roughness: 0.62,
+          metalness: 0.25
+        });
+
+        this.bezelMat = new THREE.MeshStandardMaterial({
+          map: generateAgedBezelTexture(),
+          roughness: 0.42,
+          metalness: 0.04
+        });
+
+        this.zincMat = new THREE.MeshStandardMaterial({
+          map: generateSpangledZincTexture(),
+          roughness: 0.36,
+          metalness: 0.78
+        });
+
+        this.chromeMat = new THREE.MeshStandardMaterial({
+          color: 0xd4dae0,
+          roughness: 0.22,
+          metalness: 0.88
+        });
+
+        this.darkMetalMat = new THREE.MeshStandardMaterial({
+          color: 0x34383a,
+          roughness: 0.48,
+          metalness: 0.65
+        });
+
+        this.porcelainMat = new THREE.MeshStandardMaterial({
+          color: 0xefede6,
+          roughness: 0.24,
+          metalness: 0.02
+        });
+
+        this.rubberMat = new THREE.MeshStandardMaterial({
+          color: 0x1a1c1d,
+          roughness: 0.82,
+          metalness: 0.04
+        });
+      }
+
+      /**
+       * 1. スチール製直方体ボックス筐体（中空・実寸板厚1.2mm・底面明かり窓抜き穴付）
+       */
+      _buildSteelChassis() {
+        const bodyGroup = new THREE.Group();
+        const W = SPEC.W;
+        const H = SPEC.H;
+        const D = SPEC.BODY_D;
+        const t = SPEC.WALL_T;
+        const zCenter = (Z_BODY_BACK + Z_BODY_FRONT) / 2; // -2.5 mm
+
+        // 背面内壁 (z = -39 mm)
+        const backInner = new THREE.Mesh(
+          new THREE.BoxGeometry(W, H, t),
+          this.steelInnerMat
+        );
+        backInner.position.set(0, 0, Z_BODY_BACK + t / 2);
+        backInner.castShadow = true;
+        backInner.receiveShadow = true;
+        bodyGroup.add(backInner);
+
+        // 天面板 (y = +77 mm)
+        const topWall = new THREE.Mesh(
+          new THREE.BoxGeometry(W, t, D),
+          this.steelMat
+        );
+        topWall.position.set(0, H / 2 - t / 2, zCenter);
+        topWall.castShadow = true;
+        topWall.receiveShadow = true;
+        bodyGroup.add(topWall);
+
+        // 天面の天井直付プレート段差＆中央配線ノックアウト穴 (1000008392.jpg再現)
+        const topPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(326, 1.4, 62),
+          this.steelMat
+        );
+        topPlate.position.set(0, H / 2 + 0.4, zCenter);
+        bodyGroup.add(topPlate);
+
+        const topHole = new THREE.Mesh(
+          new THREE.CylinderGeometry(11, 11, 2.2, 24),
+          this.rubberMat
+        );
+        topHole.position.set(0, H / 2 + 0.5, zCenter);
+        bodyGroup.add(topHole);
+
+        // 天面取付ビス3本 & リベット
+        const topScrewCoords = [[-48, -22], [32, 16], [108, 16], [130, -8]];
+        for (const [sx, sz] of topScrewCoords) {
+          const screw = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.8, 12), this.darkMetalMat);
+          screw.position.set(sx, H / 2 + 1.2, zCenter + sz);
+          bodyGroup.add(screw);
+        }
+
+        // 底面板 (y = -77 mm) — 物理的な明かり窓抜き穴 (208 × 54 mm) を持つ押出形状
+        const bottomShape = createRoundedRectShape(W, D, 2.0);
+        const winHole = createRoundedRectPath(SPEC.WIN_W, SPEC.WIN_D, 7.5, 0, 0);
+        bottomShape.holes.push(winHole);
+        const bottomGeo = new THREE.ExtrudeGeometry(bottomShape, {
+          depth: t,
+          bevelEnabled: false,
+          curveSegments: 16
+        });
+        bottomGeo.rotateX(Math.PI / 2);
+        const bottomWall = new THREE.Mesh(bottomGeo, this.steelMat);
+        bottomWall.position.set(0, -H / 2 + t, zCenter);
+        bottomWall.castShadow = true;
+        bottomWall.receiveShadow = true;
+        bodyGroup.add(bottomWall);
+
+        // 左右側板 (x = ±200 mm)
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(t, H, D), this.steelMat);
+        leftWall.position.set(-W / 2 + t / 2, 0, zCenter);
+        leftWall.castShadow = true;
+        leftWall.receiveShadow = true;
+        bodyGroup.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(t, H, D), this.steelMat);
+        rightWall.position.set(W / 2 - t / 2, 0, zCenter);
+        rightWall.castShadow = true;
+        rightWall.receiveShadow = true;
+        bodyGroup.add(rightWall);
+
+        // 前面開口部の板金折り返しフランジ（パネル脱着時に金属の厚みをリアルに見せる）
+        const flangeShape = createRoundedRectShape(W, H, 4.0);
+        flangeShape.holes.push(createRoundedRectPath(W - 14, H - 14, 2.5));
+        const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, { depth: 1.4, bevelEnabled: false });
+        const frontFlange = new THREE.Mesh(flangeGeo, this.steelInnerMat);
+        frontFlange.position.set(0, 0, Z_BODY_FRONT - 1.4);
+        bodyGroup.add(frontFlange);
+
+        // 背面取付台ボックス (392 × 146 × 15 mm, z = -54 .. -39)
+        const rearW = W - 8;
+        const rearH = H - 8;
+        const rearBox = new THREE.Mesh(
+          new THREE.BoxGeometry(rearW, rearH, SPEC.REAR_D),
+          this.steelMat
+        );
+        rearBox.position.set(0, 0, (Z_REAR_BACK + Z_BODY_BACK) / 2);
+        rearBox.castShadow = true;
+        rearBox.receiveShadow = true;
+        bodyGroup.add(rearBox);
+
+        // 背面パネルディテールプレート (1000008393.jpg 再現)
+        const rearDetailMat = new THREE.MeshStandardMaterial({
+          map: generateRearPlateDetailTexture(),
+          roughness: 0.6,
+          metalness: 0.16
+        });
+        const rearFace = new THREE.Mesh(new THREE.PlaneGeometry(rearW - 2, rearH - 2), rearDetailMat);
+        rearFace.rotation.y = Math.PI;
+        rearFace.position.set(0, 0, Z_REAR_BACK - 0.15);
+        bodyGroup.add(rearFace);
+
+        // 背面4隅の丸形エンボス凸部（スペーサーディンプル）
+        const dimpleCoords = [[-152, 44], [152, 44], [-152, -44], [152, -44]];
+        for (const [dx, dy] of dimpleCoords) {
+          const dimple = new THREE.Mesh(new THREE.SphereGeometry(5.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), this.steelMat);
+          dimple.rotation.x = -Math.PI / 2;
+          dimple.scale.set(1, 0.45, 1);
+          dimple.position.set(dx, dy, Z_REAR_BACK);
+          bodyGroup.add(dimple);
+        }
+
+        // 背面上下フランジの固定ビス4本
+        const rearScrews = [[-134, 68], [134, 68], [-134, -68], [134, -68]];
+        for (const [sx, sy] of rearScrews) {
+          const sc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 1.6, 12), this.darkMetalMat);
+          sc.rotation.x = Math.PI / 2;
+          sc.position.set(sx, sy, Z_REAR_BACK - 0.6);
+          bodyGroup.add(sc);
+        }
+
+        // 天板左右のパネル位置決めピン2本
+        for (const px of [-148, 148]) {
+          const pin = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 6.0, 12), this.chromeMat);
+          pin.position.set(px, H / 2 - 4, Z_BODY_FRONT + 2.5);
+          pin.rotation.x = Math.PI / 2;
+          bodyGroup.add(pin);
+        }
+
+        this.signRoot.add(bodyGroup);
+      }
+
+      /**
+       * 2. 底面「明かり窓」(ハニカムプリズムレンズ) + 充電表示ランプ + 点検紐 + リベット
+       */
+      _buildBottomLightWindowAndDetails() {
+        const g = new THREE.Group();
+        const zCenter = (Z_BODY_BACK + Z_BODY_FRONT) / 2; // -2.5 mm
+        const yBot = -SPEC.H / 2; // -77 mm
+
+        // 明かり窓の絞り縁枠（プレス凹みベゼル）
+        const rimShape = createRoundedRectShape(SPEC.WIN_W + 8, SPEC.WIN_D + 8, 9.5);
+        rimShape.holes.push(createRoundedRectPath(SPEC.WIN_W - 2, SPEC.WIN_D - 2, 7.0));
+        const rimGeo = new THREE.ExtrudeGeometry(rimShape, { depth: 2.0, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelSegments: 2 });
+        rimGeo.rotateX(Math.PI / 2);
+        const rimMesh = new THREE.Mesh(rimGeo, this.steelMat);
+        rimMesh.position.set(0, yBot + 1.4, zCenter);
+        g.add(rimMesh);
+
+        // ハニカム・プリズム拡散レンズ (208 × 54 mm)
+        const lensMaps = generateHoneycombLensMaps();
+        this.lensMat = new THREE.MeshStandardMaterial({
+          map: lensMaps.map,
+          bumpMap: lensMaps.bumpMap,
+          bumpScale: 1.1,
+          roughness: 0.28,
+          metalness: 0.05,
+          emissive: new THREE.Color(0xd8e8c8),
+          emissiveMap: lensMaps.map,
+          emissiveIntensity: 1.55,
+          transparent: true,
+          opacity: 0.94,
+          side: THREE.DoubleSide
+        });
+
+        const lensShape = createRoundedRectShape(SPEC.WIN_W + 4, SPEC.WIN_D + 4, 7.0);
+        const lensGeo = new THREE.ShapeGeometry(lensShape, 16);
+        // UVを0..1に正規化
+        const posAttr = lensGeo.attributes.position;
+        const uvArr = new Float32Array(posAttr.count * 2);
+        for (let i = 0; i < posAttr.count; i++) {
+          uvArr[i * 2] = (posAttr.getX(i) + (SPEC.WIN_W + 4) / 2) / (SPEC.WIN_W + 4);
+          uvArr[i * 2 + 1] = (posAttr.getY(i) + (SPEC.WIN_D + 4) / 2) / (SPEC.WIN_D + 4);
+        }
+        lensGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+        lensGeo.rotateX(Math.PI / 2);
+
+        const lensMesh = new THREE.Mesh(lensGeo, this.lensMat);
+        lensMesh.position.set(0, yBot + 2.6, zCenter);
+        g.add(lensMesh);
+
+        // 左側2本のシルバーリベット (1000008391.jpg再現)
+        for (const rx of [-162, -127]) {
+          const rivet = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 1.5, 16), this.chromeMat);
+          rivet.position.set(rx, yBot - 0.5, zCenter);
+          g.add(rivet);
+        }
+
+        // 右側 充電表示（バッテリモニター）ルビーレッドパイロットランプ
+        const lampX = 161;
+        const lampGrommet = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.8, 2.4, 24), this.rubberMat);
+        lampGrommet.position.set(lampX, yBot - 0.8, zCenter);
+        g.add(lampGrommet);
+
+        this.monitorLedMat = new THREE.MeshStandardMaterial({
+          color: 0x8f0b12,
+          emissive: new THREE.Color(0xff1e28),
+          emissiveIntensity: 3.2,
+          roughness: 0.15,
+          metalness: 0.1
+        });
+        const lampLens = new THREE.Mesh(new THREE.SphereGeometry(3.8, 18, 12), this.monitorLedMat);
+        lampLens.position.set(lampX, yBot - 1.4, zCenter);
+        g.add(lampLens);
+
+        // 右端 点検スイッチ引き紐穴＋引き紐（点検ひも）
+        const cordX = 186;
+        const cordGrommet = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 1.8, 16), this.rubberMat);
+        cordGrommet.position.set(cordX, yBot - 0.6, zCenter);
+        g.add(cordGrommet);
+
+        const cordCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(cordX, yBot, zCenter),
+          new THREE.Vector3(cordX + 2, yBot - 18, zCenter + 2),
+          new THREE.Vector3(cordX + 1, yBot - 38, zCenter + 1),
+          new THREE.Vector3(cordX, yBot - 52, zCenter)
+        ]);
+        const cordMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(cordCurve, 16, 0.9, 8, false),
+          new THREE.MeshStandardMaterial({ color: 0xded9ca, roughness: 0.9 })
+        );
+        g.add(cordMesh);
+
+        // 引き紐の先端ツマミ
+        const pullKnob = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.2, 3.6, 9, 14),
+          new THREE.MeshStandardMaterial({ color: 0xe6e0cf, roughness: 0.45 })
+        );
+        pullKnob.position.set(cordX, yBot - 56, zCenter);
+        g.add(pullKnob);
+
+        this.signRoot.add(g);
+      }
+
+      /**
+       * 3. 両側面の装備・銘板・黒認定シール・点検スイッチ・換気ルーバー
+       */
+      _buildSideAndRearDetails() {
+        const g = new THREE.Group();
+        const zCenter = (Z_BODY_BACK + Z_BODY_FRONT) / 2; // -2.5 mm
+        const xRight = SPEC.W / 2 + 0.18;  // +200.18 mm
+        const xLeft  = -SPEC.W / 2 - 0.18; // -200.18 mm
+
+        // --- 右側面 (+X): 添付写真 (1000008395.jpg) の銘板・認定シール・電池交換シールを完全配置 ---
+        // 1) 黒認定シール (Ø 32 mm, 中央やや上)
+        const certMat = new THREE.MeshStandardMaterial({
+          map: generateBlackCertSealTexture(),
+          transparent: true,
+          roughness: 0.26,
+          metalness: 0.62
+        });
+        const certMesh = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), certMat);
+        certMesh.rotation.y = Math.PI / 2;
+        certMesh.position.set(xRight, 6, zCenter + 2);
+        g.add(certMesh);
+
+        // 2) 「電池交換 '02」丸形シール (Ø 18 mm)
+        const batSealMat = new THREE.MeshStandardMaterial({
+          map: generateBatterySealTexture(),
+          transparent: true,
+          roughness: 0.52,
+          metalness: 0.08
+        });
+        const batSeal = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), batSealMat);
+        batSeal.rotation.y = Math.PI / 2;
+        batSeal.position.set(xRight, -24, zCenter + 1);
+        g.add(batSeal);
+
+        // 3) FA11971 金属アルミ蒸着銘板 (幅 66mm × 高 27mm, 右側面下部)
+        const plateMat = new THREE.MeshStandardMaterial({
+          map: generateSideRatingPlateTexture(),
+          roughness: 0.3,
+          metalness: 0.58
+        });
+        const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(66, 27), plateMat);
+        plateMesh.rotation.y = Math.PI / 2;
+        plateMesh.position.set(xRight, -54, zCenter + 1);
+        g.add(plateMesh);
+
+        // --- 左側面 (-X): 上下プレス凸ビード + 換気スリットルーバー + 側面点検スイッチ ---
+        // 上下プレス凸ビード
+        for (const by of [54, -54]) {
+          const bead = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.5, 54), this.steelMat);
+          bead.position.set(xLeft - 0.4, by, zCenter);
+          g.add(bead);
+        }
+
+        // 打ち抜き換気スリットルーバー (3列 × 3段)
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const slit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 11.5), this.rubberMat);
+            slit.position.set(xLeft - 0.2, 22 - r * 7.5, zCenter - 15 + c * 15);
+            g.add(slit);
+          }
+        }
+
+        // 側面トグル点検スイッチ（「切・入」プレート＋金属トグル）
+        const swPlate = new THREE.Mesh(new THREE.BoxGeometry(1.2, 22, 14), this.chromeMat);
+        swPlate.position.set(xLeft - 0.5, -24, zCenter - 6);
+        g.add(swPlate);
+
+        const swNut = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 3.0, 6), this.chromeMat);
+        swNut.rotation.z = Math.PI / 2;
+        swNut.position.set(xLeft - 1.8, -24, zCenter - 6);
+        g.add(swNut);
+
+        this.sideToggleBat = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.0, 11, 12), this.chromeMat);
+        this.sideToggleBat.rotation.z = Math.PI / 2 + 0.35;
+        this.sideToggleBat.position.set(xLeft - 6.5, -22, zCenter - 6);
+        g.add(this.sideToggleBat);
+
+        // 側面マイナス固定ネジ2本
+        for (const ny of [38, -40]) {
+          const screw = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.6, 14), this.chromeMat);
+          screw.rotation.z = Math.PI / 2;
+          screw.position.set(xLeft - 0.5, ny, zCenter + 22);
+          g.add(screw);
+        }
+
+        this.signRoot.add(g);
+      }
+
+      /**
+       * 4. 内部構造フルモデリング（パネル脱着時に全貌を露出・物理干渉ゼロ保証）
+       * - アルミ箔反射シート (1000008396.jpg)
+       * - 直管蛍光灯 FL10W (実寸330mm × Ø25.5mm) + 白磁器回転ソケット
+       * - FK19401 (10W用) 結晶亜鉛メッキ制御ブロック + 横向きFG-7Eガラスグロー球 + 黄色銘板
+       * - 磁気安定器 (NATIONAL水色銘板) + 端子台 + 非常用4連豆電球補助バー + 編組/PVC配線
+       */
+      _buildInteriorComponents() {
+        const g = new THREE.Group();
+
+        // 1) クシャクシャに皺の入ったアルミ箔反射シート（添付写真 1000008396.jpg 忠実再現）
+        const foilGeo = new THREE.PlaneGeometry(336, 122, 42, 18);
+        const pos = foilGeo.attributes.position;
+        const rand = mulberry32(8396);
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const y = pos.getY(i);
+          const crinkle = (Math.sin(x * 0.19) * Math.cos(y * 0.23) + (rand() - 0.5) * 1.6) * 1.45;
+          pos.setZ(i, crinkle);
+        }
+        foilGeo.computeVertexNormals();
+        const foilMat = new THREE.MeshStandardMaterial({
+          color: 0xe6ecf0,
+          roughness: 0.22,
+          metalness: 0.94,
+          flatShading: true
+        });
+        const foilMesh = new THREE.Mesh(foilGeo, foilMat);
+        foilMesh.position.set(0, -4, Z_BODY_BACK + 3.2);
+        foilMesh.receiveShadow = true;
+        g.add(foilMesh);
+
+        // 2) 直管蛍光灯 FL10W (実寸 330 mm × Ø 25.5 mm)
+        // 中心位置: (0, -6, +6) → Z範囲 [-6.75 .. +18.75], 前面パネル(z=+48.5)まで余裕29.75mm!
+        const tubeY = -6.0;
+        const tubeZ = 6.0;
+        const tubeR = SPEC.FL10_DIA / 2; // 12.75 mm
+        const glassLen = SPEC.FL10_LEN - 26.0; // 口金除くガラス管長 304 mm
+
+        this.tubeGlassMat = new THREE.MeshStandardMaterial({
+          color: 0xf4f8f6,
+          emissive: new THREE.Color(0xf2fff8),
+          emissiveIntensity: 3.4,
+          roughness: 0.18,
+          metalness: 0.04
+        });
+        const tubeGlass = new THREE.Mesh(
+          new THREE.CylinderGeometry(tubeR, tubeR, glassLen, 32),
+          this.tubeGlassMat
+        );
+        tubeGlass.rotation.z = Math.PI / 2;
+        tubeGlass.position.set(0, tubeY, tubeZ);
+        g.add(tubeGlass);
+
+        // 蛍光灯管端の黒化リング（劣化スライダーに連動して不透明度・暗さが変化）
+        this.cathodeBlackMat = new THREE.MeshStandardMaterial({
+          color: 0x161412,
+          transparent: true,
+          opacity: 0.28,
+          roughness: 0.6
+        });
+        for (const side of [-1, 1]) {
+          // 管端黒化グラデーション帯
+          const blackBand = new THREE.Mesh(
+            new THREE.CylinderGeometry(tubeR + 0.15, tubeR + 0.15, 22, 28, 1, true),
+            this.cathodeBlackMat
+          );
+          blackBand.rotation.z = Math.PI / 2;
+          blackBand.position.set(side * (glassLen / 2 - 11), tubeY, tubeZ);
+          g.add(blackBand);
+
+          // アルミ口金キャップ (G13)
+          const endCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(tubeR - 0.3, tubeR - 0.3, 13.0, 28),
+            this.chromeMat
+          );
+          endCap.rotation.z = Math.PI / 2;
+          endCap.position.set(side * (SPEC.FL10_LEN / 2 - 6.5), tubeY, tubeZ);
+          g.add(endCap);
+
+          // 白磁器回転ソケット
+          const socketX = side * (SPEC.FL10_LEN / 2 + 8.5); // ±173.5 mm (内壁 ±198.8 まで余裕25mm)
+          const socketBody = new THREE.Mesh(
+            new THREE.BoxGeometry(15, 28, 26),
+            this.porcelainMat
+          );
+          socketBody.position.set(socketX, tubeY, tubeZ - 2);
+          g.add(socketBody);
+
+          const socketRotor = new THREE.Mesh(
+            new THREE.CylinderGeometry(11.5, 11.5, 7, 20),
+            this.porcelainMat
+          );
+          socketRotor.rotation.z = Math.PI / 2;
+          socketRotor.position.set(side * (SPEC.FL10_LEN / 2 + 1.5), tubeY, tubeZ);
+          g.add(socketRotor);
+
+          // ソケット取付L字金具
+          const bracket = new THREE.Mesh(new THREE.BoxGeometry(12, 34, 24), this.zincMat);
+          bracket.position.set(side * (SPEC.FL10_LEN / 2 + 16), tubeY, tubeZ - 18);
+          g.add(bracket);
+        }
+
+        // 3) FK19401 (10W用) 蛍光灯用誘導灯ブロック・ニカド蓄電池収納箱 (1000008397.jpg)
+        // 上部左側に配置: x ∈ [-186, -30], y ∈ [+26, +66], z ∈ [-30, +14]
+        const fkGroup = new THREE.Group();
+        fkGroup.position.set(-108, 46, -8);
+
+        const fkBox = new THREE.Mesh(new THREE.BoxGeometry(156, 40, 44), this.zincMat);
+        fkBox.castShadow = true;
+        fkBox.receiveShadow = true;
+        fkGroup.add(fkBox);
+
+        // 黄色銘板 (FK19401 10W用) を正面側 (+Z) と下面側 (-Y) の見やすい正面に貼付
+        const fkPlateMat = new THREE.MeshStandardMaterial({
+          map: generateFK19401PlateTexture(),
+          roughness: 0.38,
+          metalness: 0.35
+        });
+        const fkFrontPlate = new THREE.Mesh(new THREE.PlaneGeometry(108, 34), fkPlateMat);
+        fkFrontPlate.position.set(14, 0, 22.25);
+        fkGroup.add(fkFrontPlate);
+
+        // アース端子ネジ
+        const earthScrew = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 2.5, 16), this.chromeMat);
+        earthScrew.rotation.x = Math.PI / 2;
+        earthScrew.position.set(-64, 10, 22.8);
+        fkGroup.add(earthScrew);
+
+        // 横向き／前向き FG-7E ガラスグロー球 (FK19401左側の丸穴に装着)
+        const glowRecess = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 6, 24), this.darkMetalMat);
+        glowRecess.rotation.x = Math.PI / 2;
+        glowRecess.position.set(-54, -4, 20.5);
+        fkGroup.add(glowRecess);
+
+        const glowGlassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xeef5ff,
+          transmission: 0.78,
+          transparent: true,
+          opacity: 0.72,
+          roughness: 0.08,
+          metalness: 0.05
+        });
+        const glowBulb = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 22, 20), glowGlassMat);
+        glowBulb.rotation.x = Math.PI / 2;
+        glowBulb.position.set(-54, -4, 28);
+        fkGroup.add(glowBulb);
+
+        const glowCap = new THREE.Mesh(new THREE.SphereGeometry(8.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), glowGlassMat);
+        glowCap.rotation.x = Math.PI / 2;
+        glowCap.position.set(-54, -4, 39);
+        fkGroup.add(glowCap);
+
+        // グロー球内部のバイメタル電極
+        this.glowFilamentMat = new THREE.MeshStandardMaterial({
+          color: 0x888888,
+          emissive: new THREE.Color(0xff6b22),
+          emissiveIntensity: 0.0
+        });
+        const glowCore = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.4, 14, 10), this.glowFilamentMat);
+        glowCore.rotation.x = Math.PI / 2;
+        glowCore.position.set(-54, -4, 29);
+        fkGroup.add(glowCore);
+
+        g.add(fkGroup);
+
+        // 4) 磁気安定器 (NATIONAL水色銘板) — 上部右側 x = +58, y = +48, z = -14
+        const ballastGroup = new THREE.Group();
+        ballastGroup.position.set(58, 48, -14);
+        const ballastBody = new THREE.Mesh(new THREE.BoxGeometry(88, 34, 30), this.darkMetalMat);
+        ballastBody.castShadow = true;
+        ballastGroup.add(ballastBody);
+
+        const ballastPlate = new THREE.Mesh(
+          new THREE.PlaneGeometry(74, 28),
+          new THREE.MeshStandardMaterial({ map: generateBallastLabelTexture(), roughness: 0.35, metalness: 0.3 })
+        );
+        ballastPlate.position.set(0, 0, 15.2);
+        ballastGroup.add(ballastPlate);
+        g.add(ballastGroup);
+
+        // 5) 電源端子台（白磁器・樹脂 2P ブロック）— 上部右端
+        const termBlock = new THREE.Mesh(new THREE.BoxGeometry(34, 24, 22), this.porcelainMat);
+        termBlock.position.set(142, 48, -18);
+        g.add(termBlock);
+        for (const tx of [-7, 7]) {
+          const ts = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 3, 12), this.chromeMat);
+          ts.rotation.x = Math.PI / 2;
+          ts.position.set(142 + tx, 48, -6.5);
+          g.add(ts);
+        }
+
+        // 6) 非常用4連豆電球補助バー（下部奥フランジに沿って配置・明かり窓と干渉なし）
+        const auxBar = new THREE.Mesh(new THREE.BoxGeometry(118, 12, 12), this.zincMat);
+        auxBar.position.set(0, -52, -26);
+        g.add(auxBar);
+        for (let i = 0; i < 4; i++) {
+          const bx = -42 + i * 28;
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 6, 12), this.chromeMat);
+          base.rotation.x = Math.PI / 2;
+          base.position.set(bx, -52, -18);
+          g.add(base);
+          const miniBulb = new THREE.Mesh(
+            new THREE.SphereGeometry(5.2, 14, 12),
+            new THREE.MeshPhysicalMaterial({ color: 0xfff6dc, roughness: 0.15, transparent: true, opacity: 0.82 })
+          );
+          miniBulb.position.set(bx, -52, -12);
+          g.add(miniBulb);
+        }
+
+        // 7) 編組線・VVF内部配線（クリーム黄・赤・青の立体カーブ）
+        const addWire = (pts, hex, radius = 1.35) => {
+          const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+          const mesh = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 24, radius, 8, false),
+            new THREE.MeshStandardMaterial({ color: hex, roughness: 0.65 })
+          );
+          g.add(mesh);
+        };
+
+        // 左ソケット → FK19401 クリーム配線2本
+        addWire([[-174, 4, 2], [-182, 22, 10], [-162, 34, 16], [-135, 36, 12]], 0xdcd09e, 1.3);
+        addWire([[-170, 6, -2], [-176, 20, 6], [-156, 30, 12], [-132, 32, 8]], 0xd4c690, 1.3);
+        // FK19401 → 磁気安定器（赤・青）
+        addWire([[-30, 42, 4], [-10, 44, 10], [14, 46, 2]], 0xc4382c, 1.4);
+        addWire([[-30, 36, 2], [-8, 34, 8], [14, 40, 0]], 0x2c5fa8, 1.4);
+        // 安定器 → 端子台 → 右ソケット
+        addWire([[102, 46, -6], [125, 48, -10]], 0xc4382c, 1.4);
+        addWire([[158, 46, -12], [182, 36, -6], [180, 12, 2], [174, 4, 2]], 0x2c5fa8, 1.35);
+        addWire([[102, 38, -8], [148, 28, -4], [172, 10, 0]], 0xdcd09e, 1.3);
+        // 充電表示モニタランプ行き配線（右下部）
+        addWire([[144, 36, -16], [164, 12, -16], [164, -36, -14], [161, -70, -4]], 0xc4382c, 1.15);
+
+        this.signRoot.add(g);
+      }
+
+      /**
+       * 5. 前面樹脂枠＋フラットアクリル表示パネル（脱着アニメーション対応グループ）
+       */
+      _buildFrontPanelAssembly() {
+        this.frontAssembly = new THREE.Group();
+
+        // 1) 前面クリームアイボリー樹脂枠 (400 × 154 × 20 mm, 開口 375 × 127 mm)
+        const bezelShape = createRoundedRectShape(SPEC.W, SPEC.H, 7.5);
+        bezelShape.holes.push(createRoundedRectPath(SPEC.APERTURE_W, SPEC.APERTURE_H, 4.0));
+
+        const bezelGeo = new THREE.ExtrudeGeometry(bezelShape, {
+          depth: SPEC.BEZEL_D - 2.0,
+          bevelEnabled: true,
+          bevelThickness: 1.8,
+          bevelSize: 1.5,
+          bevelSegments: 4,
+          curveSegments: 16
+        });
+        const bezelMesh = new THREE.Mesh(bezelGeo, this.bezelMat);
+        bezelMesh.position.set(0, 0, Z_BODY_FRONT + 0.2);
+        bezelMesh.castShadow = true;
+        bezelMesh.receiveShadow = true;
+        this.frontAssembly.add(bezelMesh);
+
+        // 2) 前面フラットはめ込み式アクリル表示板 (カスタムシェーダー)
+        const { colorTex, maskTex } = generateExitFaceTexture();
+        this.panelShaderMat = createExitPanelShaderMaterial(colorTex, maskTex);
+
+        // 開口375×127mmに対して枠溝に1.5mmはめ込むサイズ (378×130mm)
+        // UVが375×127の可視域と厳密一致するよう可視寸法375×127mmのプレーンを前面に配置
+        const panelMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(SPEC.APERTURE_W + 2.0, SPEC.APERTURE_H + 2.0),
+          this.panelShaderMat
+        );
+        panelMesh.position.set(0, 0, Z_FRONT_FACE - 4.2);
+        this.frontAssembly.add(panelMesh);
+
+        // 3) パネル底面の白いツマミネジ2本＋座金（仕様書準拠）
+        for (const kx of [-132, 132]) {
+          const washer = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 1.0, 18), this.chromeMat);
+          washer.position.set(kx, -SPEC.H / 2 - 0.5, Z_BODY_FRONT + 9.5);
+          this.frontAssembly.add(washer);
+
+          const knob = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.2, 4.6, 5.5, 16),
+            new THREE.MeshStandardMaterial({ color: 0xeee9da, roughness: 0.35 })
+          );
+          knob.position.set(kx, -SPEC.H / 2 - 3.6, Z_BODY_FRONT + 9.5);
+          this.frontAssembly.add(knob);
+        }
+
+        this.signRoot.add(this.frontAssembly);
+      }
+
+      /**
+       * 6. 実光源シミュレーション（内部蛍光灯 + 底面明かり窓スポット光 + 前面緑光漏れ）
+       */
+      _buildRealLightSources() {
+        // 内部 FL10W 実光源（パネル脱着時に内部アルミ箔・FK19401を照らす）
+        this.internalLampLight = new THREE.PointLight(0xebfff3, 16000, 420, 1.65);
+        this.internalLampLight.position.set(0, -6, 14);
+        this.signRoot.add(this.internalLampLight);
+
+        // 前面アクリルからの柔らかな緑白色バウンス光（暗室モードで際立つ）
+        this.frontGlowLight = new THREE.PointLight(0x30d884, 24000, 900, 1.7);
+        this.frontGlowLight.position.set(0, 0, 88);
+        this.signRoot.add(this.frontGlowLight);
+
+        // 底面「明かり窓」からの直下照射スポットライト（床面への緑白色配光）
+        this.downWindowLight = new THREE.SpotLight(0xddffeb, 190000, 1100, Math.PI * 0.36, 0.62, 1.65);
+        this.downWindowLight.position.set(0, -SPEC.H / 2 + 12, -2.5);
+        this.downWindowLight.target.position.set(0, -280, -2.5);
+        this.downWindowLight.castShadow = true;
+        this.downWindowLight.shadow.mapSize.set(1024, 1024);
+        this.signRoot.add(this.downWindowLight);
+        this.signRoot.add(this.downWindowLight.target);
+
+        // 充電表示ルビーレッドLEDの微小光
+        this.redMonitorLight = new THREE.PointLight(0xff1e28, 350, 75, 1.8);
+        this.redMonitorLight.position.set(161, -SPEC.H / 2 - 6, -2.5);
+        this.signRoot.add(this.redMonitorLight);
+      }
+
+      /**
+       * 7. ミリ寸法線オーバーレイ（3D CAD風寸法線＋高視認性 mm ラベル）
+       */
+      _buildDimensionOverlay() {
+        this.dimGroup = new THREE.Group();
+        this.dimGroup.visible = this.state.showDimensions;
+
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.92 });
+        const extMat  = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.42 });
+
+        const makeLabelSprite = (text, bgHex = '#093822') => {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 112;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bgHex;
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.roundRect(8, 8, 496, 96, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ecfdf5';
+          ctx.font = 'bold 40px "Roboto", "Noto Sans JP", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, 256, 58);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+          const sp = new THREE.Sprite(mat);
+          sp.scale.set(92, 20, 1);
+          sp.renderOrder = 20;
+          return sp;
+        };
+
+        const addDimLine = (p1, p2, ext1, ext2, labelText, labelOffset = [0, 14, 0]) => {
+          const a = new THREE.Vector3(...p1);
+          const b = new THREE.Vector3(...p2);
+          const mainGeo = new THREE.BufferGeometry().setFromPoints([a, b]);
+          this.dimGroup.add(new THREE.Line(mainGeo, lineMat));
+
+          if (ext1) {
+            const g1 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...ext1), a]);
+            this.dimGroup.add(new THREE.Line(g1, extMat));
+          }
+          if (ext2) {
+            const g2 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...ext2), b]);
+            this.dimGroup.add(new THREE.Line(g2, extMat));
+          }
+
+          // 両端ドットマーカ
+          for (const pt of [a, b]) {
+            const dot = new THREE.Mesh(
+              new THREE.SphereGeometry(2.2, 10, 10),
+              new THREE.MeshBasicMaterial({ color: 0x34d399 })
+            );
+            dot.position.copy(pt);
+            this.dimGroup.add(dot);
+          }
+
+          const mid = a.clone().add(b).multiplyScalar(0.5);
+          const sp = makeLabelSprite(labelText);
+          sp.position.set(mid.x + labelOffset[0], mid.y + labelOffset[1], mid.z + labelOffset[2]);
+          this.dimGroup.add(sp);
+        };
+
+        // 全幅 W = 400 mm (上側)
+        addDimLine([-200, 108, 54], [200, 108, 54], [-200, 77, 54], [200, 77, 54], '全幅 W = 400 mm', [0, 16, 0]);
+        // 全高 H = 154 mm (右側)
+        addDimLine([234, -77, 54], [234, 77, 54], [200, -77, 54], [200, 77, 54], '全高 H = 154 mm', [54, 0, 0]);
+        // 奥行 D = 108 mm (右上面)
+        addDimLine([234, 77, -54], [234, 77, 54], [200, 77, -54], [200, 77, 54], '奥行 D = 108 mm', [54, 16, 0]);
+        // 文字高 68 mm (正面左寄り)
+        addDimLine([-154, -34, 62], [-154, 34, 62], [-140, -34, 54], [-140, 34, 54], '文字高 68 mm (1:1)', [-58, 0, 6]);
+        // ベゼル枠幅 13.5 mm
+        addDimLine([-200, 63.5, 62], [-200, 77, 62], null, null, '枠幅 13.5 mm', [-56, 8, 6]);
+        // 底面明かり窓 208 × 54 mm
+        addDimLine([-104, -104, -2.5], [104, -104, -2.5], [-104, -77, -2.5], [104, -77, -2.5], '明かり窓 208×54 mm', [0, -16, 0]);
+        // 内部蛍光灯 FL10W = 330 mm
+        addDimLine([-165, -24, 24], [165, -24, 24], [-165, -6, 12], [165, -6, 12], 'FL10W 管長 330 mm', [0, -16, 8]);
+
+        this.signRoot.add(this.dimGroup);
+      }
+
+      /**
+       * カメラ視点プリセット切替
+       */
+      setViewPreset(preset) {
+        const presets = {
+          front:    { pos: [0, 0, 520],        target: [0, 0, 0],     label: '正面ビュー' },
+          lookup:   { pos: [175, -135, 430],   target: [0, -12, 0],   label: '斜め下見上げビュー' },
+          side:     { pos: [410, -15, 25],     target: [120, -15, 0], label: '右側面・銘板 / 黒認定シール' },
+          internal: { pos: [-30, 12, 340],     target: [-20, 8, 0],   label: '内部構造点検（FL10W・FK19401）' },
+          bottom:   { pos: [20, -360, 85],     target: [0, -68, -2],  label: '底面・ハニカム明かり窓 / 充電灯' },
+          back:     { pos: [0, 20, -500],      target: [0, 0, -30],   label: '背面・ノックアウト / 取付穴' }
+        };
+        const p = presets[preset];
+        if (!p) return;
+
+        // 内部構造点検を選んだ際は自動でパネルを取り外して見やすくする
+        if (preset === 'internal' && !this.state.panelDetached) {
+          this.togglePanelDetach(true);
+        }
+
+        this.animateCameraTo(p.pos, p.target);
+        this.showToast(`視点切替: ${p.label}`);
+      }
+
+      togglePower() {
+        this.state.powerOn = !this.state.powerOn;
+        if (this.state.powerOn) {
+          // グロー式 (FG-7E) 特有の「チカッ・チカッ・パッ」点灯シーケンスを演出
+          this.state.startupBlinkTimer = 1.15;
+        }
+        const btn = document.getElementById('btn-power');
+        const label = document.getElementById('label-power');
+        const pill = document.getElementById('hud-power-pill');
+
+        label.textContent = `点灯: ${this.state.powerOn ? 'ON' : 'OFF'}`;
+        btn.classList.toggle('bg-[#0b6e3b]', this.state.powerOn);
+        btn.classList.toggle('text-white', this.state.powerOn);
+        btn.classList.toggle('border-[#0b6e3b]', this.state.powerOn);
+        pill.textContent = this.state.powerOn ? '点灯中 FL10W' : '消灯（蓄電池待機）';
+
+        this.showToast(this.state.powerOn ? '電源ON（グロー球起動→FL10W点灯）' : '電源OFF（半透明ダークグリーン消灯状態）');
+      }
+
+      togglePanelDetach(forceDetach = null) {
+        this.state.panelDetached = forceDetach !== null ? forceDetach : !this.state.panelDetached;
+        const btn = document.getElementById('btn-panel-detach');
+        const label = document.getElementById('label-panel');
+        label.textContent = `パネル: ${this.state.panelDetached ? '取り外し中' : '装着'}`;
+        btn.classList.toggle('bg-amber-600', this.state.panelDetached);
+        btn.classList.toggle('text-white', this.state.panelDetached);
+        btn.classList.toggle('border-amber-600', this.state.panelDetached);
+
+        this.showToast(this.state.panelDetached ? '前面パネルを取り外しました（内部電装品露出）' : '前面パネルを装着しました');
+      }
+
+      toggleDarkRoom() {
+        this.state.darkRoom = !this.state.darkRoom;
+        document.body.classList.toggle('dark-ui', this.state.darkRoom);
+
+        const btn = document.getElementById('btn-darkroom');
+        const label = document.getElementById('label-darkroom');
+        label.textContent = `暗室モード: ${this.state.darkRoom ? 'ON' : 'OFF'}`;
+        btn.classList.toggle('bg-indigo-700', this.state.darkRoom);
+        btn.classList.toggle('text-white', this.state.darkRoom);
+        btn.classList.toggle('border-indigo-700', this.state.darkRoom);
+
+        if (this.state.darkRoom) {
+          this.scene.background.setHex(0x030504);
+          this.hemiLight.intensity = 0.05;
+          this.dirLight.intensity = 0.04;
+          this.backFillLight.intensity = 0.02;
+          this.scene.environmentIntensity = 0.06;
+          this.floorGrid.visible = false;
+          this.panelShaderMat.uniforms.uAmbient.value = 0.08;
+        } else {
+          this.scene.background.setHex(0x212624);
+          this.hemiLight.intensity = 0.92;
+          this.dirLight.intensity = 1.25;
+          this.backFillLight.intensity = 0.45;
+          this.scene.environmentIntensity = 0.65;
+          this.floorGrid.visible = true;
+          this.panelShaderMat.uniforms.uAmbient.value = 1.0;
+        }
+
+        this.showToast(this.state.darkRoom ? '暗室モードON（自発光・明かり窓配光を強調）' : '暗室モードOFF（スタジオ照明）');
+      }
+
+      toggleDimensions() {
+        this.state.showDimensions = !this.state.showDimensions;
+        this.dimGroup.visible = this.state.showDimensions;
+
+        const btn = document.getElementById('btn-dimensions');
+        const label = document.getElementById('label-dimensions');
+        label.textContent = `寸法線: ${this.state.showDimensions ? 'ON' : 'OFF'}`;
+        btn.classList.toggle('bg-emerald-700', this.state.showDimensions);
+        btn.classList.toggle('text-white', this.state.showDimensions);
+        btn.classList.toggle('border-emerald-700', this.state.showDimensions);
+
+        this.showToast(this.state.showDimensions ? 'ミリ寸法線オーバーレイを表示' : 'ミリ寸法線オーバーレイを非表示');
+      }
+
+      _syncDegradation() {
+        this.panelShaderMat.uniforms.uScorch.value = this.state.scorch;
+        this.panelShaderMat.uniforms.uUvAge.value = this.state.uvAge;
+
+        // 管端黒化も連動
+        this.cathodeBlackMat.opacity = 0.12 + this.state.scorch * 0.72;
+        // 前面樹脂枠の黄変具合も UV 焼けに微連動
+        const baseBezel = new THREE.Color(0xffffff);
+        const agedBezel = new THREE.Color(0xd9c78f);
+        this.bezelMat.color.copy(baseBezel).lerp(agedBezel, this.state.uvAge * 0.65);
+      }
+
+      _bindUI() {
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => this.setViewPreset(btn.dataset.preset));
+        });
+
+        document.getElementById('btn-power').addEventListener('click', () => this.togglePower());
+        document.getElementById('btn-panel-detach').addEventListener('click', () => this.togglePanelDetach());
+        document.getElementById('btn-darkroom').addEventListener('click', () => this.toggleDarkRoom());
+        document.getElementById('btn-dimensions').addEventListener('click', () => this.toggleDimensions());
+
+        const scorchSlider = document.getElementById('slider-scorch');
+        const uvSlider = document.getElementById('slider-uv');
+
+        scorchSlider.addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          this.state.scorch = pct / 100;
+          document.getElementById('val-scorch').textContent = `${pct}%`;
+          this._syncDegradation();
+        });
+
+        uvSlider.addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          this.state.uvAge = pct / 100;
+          document.getElementById('val-uv').textContent = `${pct}%`;
+          this._syncDegradation();
+        });
+
+        document.getElementById('btn-reset-aging').addEventListener('click', () => {
+          this.state.scorch = 0.18;
+          this.state.uvAge = 0.25;
+          scorchSlider.value = 18;
+          uvSlider.value = 25;
+          document.getElementById('val-scorch').textContent = '18%';
+          document.getElementById('val-uv').textContent = '25%';
+          this._syncDegradation();
+          this.showToast('昭和57年製 標準経年状態にリセットしました');
+        });
+
+        // パネル折りたたみ
+        document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+          this.state.panelCollapsed = !this.state.panelCollapsed;
+          const panel = document.getElementById('control-panel');
+          const icon = document.getElementById('icon-toggle-panel');
+          if (this.state.panelCollapsed) {
+            panel.style.transform = 'translateY(115%) scale(0.95)';
+            panel.style.opacity = '0';
+            panel.style.pointerEvents = 'none';
+            icon.textContent = 'settings';
+          } else {
+            panel.style.transform = 'translateY(0) scale(1)';
+            panel.style.opacity = '1';
+            panel.style.pointerEvents = 'auto';
+            icon.textContent = 'tune';
+          }
+        });
+
+        this._syncDegradation();
+      }
+
+      /**
+       * 毎フレーム更新：グロー起動点滅・蛍光灯フリッカー・前面パネル脱着スライド
+       */
+      onUpdate(dt, elapsed) {
+        this.panelShaderMat.uniforms.uTime.value = elapsed;
+
+        // 1. グロー式 FL10W 点灯シーケンス & 微細フリッカー計算
+        let flicker = 1.0;
+        let glowStarterEmissive = 0.0;
+
+        if (this.state.powerOn) {
+          if (this.state.startupBlinkTimer > 0) {
+            this.state.startupBlinkTimer = Math.max(0, this.state.startupBlinkTimer - dt);
+            const t = this.state.startupBlinkTimer;
+            // FG-7E グロー球がオレンジ色に光り、FL10Wが2回チカッと瞬いて点灯
+            if (t > 0.72) {
+              flicker = 0.06;
+              glowStarterEmissive = 4.5;
+            } else if (t > 0.54) {
+              flicker = 0.85;
+              glowStarterEmissive = 1.2;
+            } else if (t > 0.32) {
+              flicker = 0.08;
+              glowStarterEmissive = 5.0;
+            } else if (t > 0.16) {
+              flicker = 0.92;
+              glowStarterEmissive = 0.5;
+            } else {
+              flicker = 1.0;
+              glowStarterEmissive = 0.0;
+            }
+          } else {
+            // 経年劣化(scorch)が大きいほど微細な50Hz系フリッカーが出やすい
+            const baseHum = 1.0 + Math.sin(elapsed * 58.0) * 0.008;
+            const agingDrop = this.state.scorch > 0.35
+              ? Math.max(0, Math.sin(elapsed * 23.0) * Math.sin(elapsed * 7.3)) * (this.state.scorch - 0.35) * 0.22
+              : 0.0;
+            flicker = baseHum - agingDrop;
+          }
+          this.state.powerCurrent = THREE.MathUtils.lerp(this.state.powerCurrent, 1.0, dt * 10);
+        } else {
+          this.state.powerCurrent = THREE.MathUtils.lerp(this.state.powerCurrent, 0.0, dt * 9);
+        }
+
+        const effectiveLight = this.state.powerCurrent * flicker;
+
+        // シェーダー & 各実光源の輝度反映
+        this.panelShaderMat.uniforms.uPower.value = this.state.powerCurrent;
+        this.panelShaderMat.uniforms.uFlicker.value = flicker;
+
+        this.tubeGlassMat.emissiveIntensity = 3.4 * effectiveLight;
+        this.glowFilamentMat.emissiveIntensity = glowStarterEmissive;
+        this.lensMat.emissiveIntensity = 1.6 * effectiveLight;
+        this.monitorLedMat.emissiveIntensity = this.state.powerOn ? (2.8 + Math.sin(elapsed * 2.5) * 0.25) : 0.15;
+
+        const darkBoost = this.state.darkRoom ? 1.45 : 1.0;
+        this.internalLampLight.intensity = 16000 * effectiveLight;
+        this.frontGlowLight.intensity = 24000 * effectiveLight * darkBoost * (1.0 - this.state.panelSlide * 0.55);
+        this.downWindowLight.intensity = 200000 * effectiveLight * darkBoost;
+        this.redMonitorLight.intensity = this.state.powerOn ? 420 * darkBoost : 0;
+
+        // 側面トグルスイッチ角度の反映
+        const targetToggleRot = this.state.powerOn ? (Math.PI / 2 + 0.35) : (Math.PI / 2 - 0.35);
+        this.sideToggleBat.rotation.z = THREE.MathUtils.lerp(this.sideToggleBat.rotation.z, targetToggleRot, dt * 10);
+
+        // 2. 前面パネル脱着アニメーション（手前へスライド後、視界を邪魔しないよう綺麗に退避）
+        const targetSlide = this.state.panelDetached ? 1.0 : 0.0;
+        this.state.panelSlide = THREE.MathUtils.lerp(this.state.panelSlide, targetSlide, dt * 6.5);
+        const s = this.state.panelSlide;
+        if (s > 0.985) {
+          this.frontAssembly.visible = false;
+        } else {
+          this.frontAssembly.visible = true;
+          this.frontAssembly.position.set(0, s * 45, s * 150);
+          const scaleShrink = 1.0 - Math.max(0, (s - 0.6) / 0.4) * 0.35;
+          this.frontAssembly.scale.setScalar(scaleShrink);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. 起動エントリポイント (window load 後に確実にアニメーション開始)
+    // =========================================================================
+    window.addEventListener('load', () => {
+      try {
+        const container = document.getElementById('canvas-container');
+        const engine = new FA11971ExitSignEngine(container);
+        window.mojidakeEngine = engine;
+        engine.start();
+      } catch (err) {
+        console.error('3Dビューア初期化エラー:', err);
+        const toast = document.getElementById('toast-msg');
+        if (toast) {
+          toast.textContent = 'WebGLの初期化に失敗しました。ブラウザのハードウェアアクセラレーションを確認してください。';
+          toast.style.opacity = '1';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
