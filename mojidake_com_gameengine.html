@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>mojidake.com GameEngine | 3D Spatial Engine & GUI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Roboto + M PLUS Rounded 1c + Noto Sans JP (Material Design 2 Typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+
+  <style>
+    :root {
+      --md-primary: #0b6e3b;
+      --md-primary-dark: #074d29;
+      --md-secondary: #ff9800;
+      --md-surface: rgba(255, 255, 255, 0.94);
+      --md-surface-dark: rgba(24, 28, 26, 0.92);
+      --md-on-surface: #1d211f;
+      --md-elevation-2: 0 3px 6px rgba(0,0,0,0.16), 0 3px 6px rgba(0,0,0,0.23);
+      --md-elevation-4: 0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Roboto', 'Noto Sans JP', sans-serif;
+      background-color: #161918;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Material Design 2 Card & Elevation */
+    .md-card {
+      background: var(--md-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 4px;
+      box-shadow: var(--md-elevation-4);
+      color: var(--md-on-surface);
+      transition: background-color 0.3s ease, color 0.3s ease, transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .dark-ui .md-card {
+      background: var(--md-surface-dark);
+      color: #e6ece8;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Material Design 2 Ripple Effect */
+    .md-ripple {
+      position: relative;
+      overflow: hidden;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .md-ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.35);
+      transform: scale(0);
+      animation: md-ripple-anim 550ms linear;
+      pointer-events: none;
+    }
+
+    .md-ripple-dark .md-ripple-wave {
+      background-color: rgba(11, 110, 59, 0.2);
+    }
+
+    @keyframes md-ripple-anim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* Material Design 2 Slider */
+    input[type="range"].md-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(11, 110, 59, 0.25);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .dark-ui input[type="range"].md-slider {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    input[type="range"].md-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0b6e3b;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].md-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #0e8a4a;
+    }
+
+    /* Custom Thin Scrollbar inside panel */
+    .md-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .md-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .md-scroll::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.35);
+      border-radius: 3px;
+    }
+
+    .rounded-gothic {
+      font-family: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+    }
+  </style>
+
+  <!-- Import Map for Three.js & Addons -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Spatial Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Engine Header Bar (Material Design 2 Elevation Card) -->
+  <header class="fixed top-3 left-3 z-20 md-card px-3.5 py-2.5 max-w-[calc(100vw-80px)] sm:max-w-md pointer-events-auto">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-[4px] bg-[#0b6e3b] flex items-center justify-center text-white shrink-0 shadow">
+        <span class="material-icons-round text-lg">deployed_code</span>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">mojidake.com</h1>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] bg-[#0b6e3b] text-white shrink-0">
+            GameEngine
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] opacity-75 truncate font-mono">
+          <span id="hud-fps">60 FPS</span>
+          <span>•</span>
+          <span id="hud-entities">0 Objects</span>
+          <span>•</span>
+          <span>3D Space</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Toggle Button for Engine GUI (Mobile & Desktop Collapse) -->
+  <button
+    id="btn-toggle-panel"
+    aria-label="エンジンGUI開閉"
+    class="fixed top-3 right-3 z-30 md-card md-ripple md-ripple-dark w-11 h-11 flex items-center justify-center cursor-pointer pointer-events-auto"
+    title="GUIパネルの折りたたみ/展開"
+  >
+    <span id="icon-toggle-panel" class="material-icons-round text-xl">tune</span>
+  </button>
+
+  <!-- Material Design 2 Floating Engine GUI Panel -->
+  <aside
+    id="control-panel"
+    class="fixed z-20 bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:top-16 sm:bottom-auto sm:w-[340px] max-h-[64vh] sm:max-h-[calc(100vh-80px)] md-card flex flex-col pointer-events-auto overflow-hidden"
+  >
+    <!-- GUI Header -->
+    <div class="px-4 py-2.5 border-b border-black/10 dark:border-white/10 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-1.5">
+        <span class="material-icons-round text-base text-[#0b6e3b] dark:text-emerald-400">view_in_ar</span>
+        <span class="text-xs font-bold uppercase tracking-wider">Engine Inspector & GUI</span>
+      </div>
+      <span id="engine-state-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-[4px] bg-emerald-600 text-white">
+        RUNNING
+      </span>
+    </div>
+
+    <!-- Scrollable GUI Controls Body -->
+    <div class="p-3.5 space-y-3.5 overflow-y-auto md-scroll text-xs">
+
+      <!-- 1. 3D空間・レンダリング表示設定 -->
+      <div>
+        <div class="font-bold opacity-80 mb-1.5 flex items-center gap-1">
+          <span class="material-icons-round text-sm">grid_on</span>3D空間・ビューポート設定
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button
+            id="btn-grid"
+            class="md-ripple py-2 px-2.5 rounded-[4px] font-medium border transition cursor-pointer flex items-center justify-center gap-1.5 bg-[#0b6e3b] text-white border-[#0b6e3b]"
+          >
+            <span class="material-icons-round text-sm">grid_4x4</span>
+            <span id="label-grid">グリッド: ON</span>
+          </button>
+
+          <button
+            id="btn-axes"
+            class="md-ripple py-2 px-2.5 rounded-[4px] font-medium border transition cursor-pointer flex items-center justify-center gap-1.5 bg-[#0b6e3b] text-white border-[#0b6e3b]"
+          >
+            <span class="material-icons-round text-sm">open_with</span>
+            <span id="label-axes">座標軸: ON</span>
+          </button>
+
+          <button
+            id="btn-wireframe"
+            class="md-ripple md-ripple-dark py-2 px-2.5 rounded-[4px] font-medium border border-black/15 dark:border-white/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span class="material-icons-round text-sm">polyline</span>
+            <span id="label-wireframe">ワイヤー: OFF</span>
+          </button>
+
+          <button
+            id="btn-darkspace"
+            class="md-ripple md-ripple-dark py-2 px-2.5 rounded-[4px] font-medium border border-black/15 dark:border-white/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span class="material-icons-round text-sm">dark_mode</span>
+            <span id="label-darkspace">ダーク空間: OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 光学・ライティング調整スライダー -->
+      <div class="p-2.5 rounded-[4px] bg-black/[0.04] dark:bg-white/[0.05] space-y-2.5">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="slider-exposure" class="font-bold flex items-center gap-1">
+              <span class="material-icons-round text-sm text-amber-600">brightness_6</span>
+              <span>トーンマッピング露出</span>
+            </label>
+            <span id="val-exposure" class="font-mono font-bold text-[#0b6e3b] dark:text-emerald-400">1.00</span>
+          </div>
+          <input id="slider-exposure" type="range" min="20" max="240" value="100" class="md-slider" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="slider-ambient" class="font-bold flex items-center gap-1">
+              <span class="material-icons-round text-sm text-sky-600">wb_sunny</span>
+              <span>環境光・スタジオ照度</span>
+            </label>
+            <span id="val-ambient" class="font-mono font-bold text-[#0b6e3b] dark:text-emerald-400">100%</span>
+          </div>
+          <input id="slider-ambient" type="range" min="0" max="200" value="100" class="md-slider" />
+        </div>
+      </div>
+
+      <!-- 3. 3Dエンティティ生成 (Create Entity) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="font-bold opacity-80 flex items-center gap-1">
+            <span class="material-icons-round text-sm">add_box</span>3Dオブジェクト配置
+          </span>
+          <button
+            id="btn-clear-scene"
+            class="text-[10px] font-bold px-2 py-0.5 rounded-[4px] bg-rose-600/15 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+          >
+            空間クリア
+          </button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button data-spawn="box" class="spawn-btn md-ripple md-ripple-dark py-1.5 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="material-icons-round text-base">check_box_outline_blank</span>
+            <span>Box</span>
+          </button>
+          <button data-spawn="sphere" class="spawn-btn md-ripple md-ripple-dark py-1.5 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="material-icons-round text-base">circle</span>
+            <span>Sphere</span>
+          </button>
+          <button data-spawn="cylinder" class="spawn-btn md-ripple md-ripple-dark py-1.5 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="material-icons-round text-base">database</span>
+            <span>Cylinder</span>
+          </button>
+          <button data-spawn="light" class="spawn-btn md-ripple md-ripple-dark py-1.5 px-1.5 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="material-icons-round text-base text-amber-500">lightbulb</span>
+            <span>Light</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. シーン階層 & 選択オブジェクト操作 (Hierarchy & Transform Gizmo) -->
+      <div class="p-2.5 rounded-[4px] bg-black/[0.04] dark:bg-white/[0.05] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold opacity-85 flex items-center gap-1">
+            <span class="material-icons-round text-sm">account_tree</span>シーン階層 / ギズモ
+          </span>
+          <div class="flex gap-1">
+            <button data-gizmo="translate" class="gizmo-btn px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold bg-[#0b6e3b] text-white cursor-pointer">移動</button>
+            <button data-gizmo="rotate" class="gizmo-btn px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold border border-black/15 dark:border-white/20 cursor-pointer">回転</button>
+            <button data-gizmo="scale" class="gizmo-btn px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold border border-black/15 dark:border-white/20 cursor-pointer">拡大</button>
+          </div>
+        </div>
+
+        <!-- エンティティ一覧 -->
+        <div id="entity-list" class="max-h-24 overflow-y-auto md-scroll space-y-1 text-[11px]">
+          <div class="opacity-60 text-center py-2">空の3D空間です（上のボタンで配置可能）</div>
+        </div>
+
+        <!-- 選択中インスペクタ -->
+        <div id="selected-inspector" class="hidden pt-2 border-t border-black/10 dark:border-white/10 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span id="selected-name" class="font-mono font-bold text-[#0b6e3b] dark:text-emerald-400 truncate">Entity</span>
+            <button id="btn-delete-selected" class="px-2 py-0.5 rounded-[4px] bg-rose-600 text-white text-[10px] font-bold cursor-pointer">削除</button>
+          </div>
+          <div id="selected-coords" class="font-mono text-[10px] opacity-75">
+            Pos: 0.0, 0.0, 0.0
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="opacity-75">カラー:</span>
+            <input id="input-entity-color" type="color" value="#10b981" class="w-16 h-6 rounded cursor-pointer border-0 bg-transparent" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. カメラ視点プリセット -->
+      <div>
+        <div class="font-bold opacity-80 mb-1.5 flex items-center gap-1">
+          <span class="material-icons-round text-sm">videocam</span>カメラ視点プリセット
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-preset="perspective" class="preset-btn md-ripple md-ripple-dark py-1.5 px-2 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer">
+            斜め3D
+          </button>
+          <button data-preset="front" class="preset-btn md-ripple md-ripple-dark py-1.5 px-2 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer">
+            正面 (Z+)
+          </button>
+          <button data-preset="side" class="preset-btn md-ripple md-ripple-dark py-1.5 px-2 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer">
+            側面 (X+)
+          </button>
+          <button data-preset="top" class="preset-btn md-ripple md-ripple-dark py-1.5 px-2 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer">
+            真上 (Y+)
+          </button>
+          <button data-preset="reset" class="preset-btn md-ripple md-ripple-dark py-1.5 px-2 rounded-[4px] border border-black/15 dark:border-white/20 font-medium cursor-pointer col-span-2">
+            カメラリセット
+          </button>
+        </div>
+      </div>
+
+      <!-- 6. エンジンテレメトリ & クレジット -->
+      <div class="pt-2 border-t border-black/10 dark:border-white/10 text-[10px] opacity-75 space-y-1">
+        <div class="flex justify-between font-mono">
+          <span>Draw Calls / Triangles:</span>
+          <span id="hud-render-stats">0 / 0</span>
+        </div>
+        <div class="flex justify-between font-mono">
+          <span>座標系 / 単位:</span>
+          <span>Right-Handed Y-Up (1unit = 1mm)</span>
+        </div>
+        <div class="pt-1.5 flex items-center justify-between font-medium opacity-95 text-[11px]">
+          <span>左ドラッグ: 回転 / 右ドラッグ: 移動</span>
+          <span class="font-bold text-[#0b6e3b] dark:text-emerald-400">Made by Gemini4</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification (Replaces alert) -->
+  <div
+    id="toast-msg"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-[4px] bg-neutral-900/90 text-white text-xs font-medium shadow-lg pointer-events-none opacity-0 transition-opacity duration-300"
+  ></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // mojidake.com GameEngine Core (3D Spatial Viewport & GUI Engine)
+    // =========================================================================
+    class MojidakeGameEngine {
+      constructor(containerEl) {
+        this.container = containerEl;
+        this.entities = new Map();
+        this.selectedId = null;
+        this.entityCounter = 0;
+
+        this.state = {
+          showGrid: true,
+          showAxes: true,
+          wireframe: false,
+          darkSpace: false,
+          exposure: 1.0,
+          ambientScale: 1.0,
+          gizmoMode: 'translate',
+          panelCollapsed: false
+        };
+
+        this.cameraAnim = {
+          active: false,
+          startPos: new THREE.Vector3(),
+          endPos: new THREE.Vector3(),
+          startTarget: new THREE.Vector3(),
+          endTarget: new THREE.Vector3(),
+          progress: 0
+        };
+
+        this.clock = new THREE.Clock();
+        this.frameCount = 0;
+        this.fpsAccum = 0;
+        this.currentFps = 60;
+
+        this._initRenderer();
+        this._initSceneAndCamera();
+        this._initLights();
+        this._initSpatialHelpers();
+        this._initControls();
+        this._bindEvents();
+      }
+
+      _initRenderer() {
+        this.renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = this.state.exposure;
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.container.appendChild(this.renderer.domElement);
+      }
+
+      _initSceneAndCamera() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x232726);
+
+        this.camera = new THREE.PerspectiveCamera(
+          45,
+          window.innerWidth / window.innerHeight,
+          1.0,
+          20000.0
+        );
+        this.camera.position.set(320, 240, 420);
+
+        const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+        this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+        this.scene.environmentIntensity = 0.65;
+      }
+
+      _initLights() {
+        this.hemiLight = new THREE.HemisphereLight(0xf4f7f5, 0x353b38, 0.9);
+        this.scene.add(this.hemiLight);
+
+        this.dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        this.dirLight.position.set(350, 520, 400);
+        this.dirLight.castShadow = true;
+        this.dirLight.shadow.mapSize.set(2048, 2048);
+        this.dirLight.shadow.camera.near = 10;
+        this.dirLight.shadow.camera.far = 2500;
+        const ext = 500;
+        this.dirLight.shadow.camera.left = -ext;
+        this.dirLight.shadow.camera.right = ext;
+        this.dirLight.shadow.camera.top = ext;
+        this.dirLight.shadow.camera.bottom = -ext;
+        this.dirLight.shadow.bias = -0.0005;
+        this.scene.add(this.dirLight);
+      }
+
+      _initSpatialHelpers() {
+        // 3D空間グリッド (1000mm × 1000mm, 20分割 = 50mmマス)
+        this.gridHelper = new THREE.GridHelper(1000, 20, 0x10b981, 0x4b5550);
+        this.gridHelper.material.opacity = 0.48;
+        this.gridHelper.material.transparent = true;
+        this.scene.add(this.gridHelper);
+
+        // XYZ 座標軸ヘルパー (X:赤, Y:緑, Z:青)
+        this.axesHelper = new THREE.AxesHelper(160);
+        this.axesHelper.position.y = 0.2;
+        this.scene.add(this.axesHelper);
+
+        // ソフトシャドウ受け専用透明フロア
+        const shadowPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(4000, 4000),
+          new THREE.ShadowMaterial({ opacity: 0.28 })
+        );
+        shadowPlane.rotation.x = -Math.PI / 2;
+        shadowPlane.receiveShadow = true;
+        this.scene.add(shadowPlane);
+
+        // 動的エンティティ格納グループ
+        this.entityGroup = new THREE.Group();
+        this.scene.add(this.entityGroup);
+      }
+
+      _initControls() {
+        this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.orbitControls.enableDamping = true;
+        this.orbitControls.dampingFactor = 0.065;
+        this.orbitControls.minDistance = 30;
+        this.orbitControls.maxDistance = 8000;
+        this.orbitControls.target.set(0, 20, 0);
+
+        this.transformControls = new TransformControls(this.camera, this.renderer.domElement);
+        this.transformControls.setMode(this.state.gizmoMode);
+        this.transformControls.size = 0.85;
+        this.transformControls.addEventListener('dragging-changed', (event) => {
+          this.orbitControls.enabled = !event.value;
+        });
+        this.transformControls.addEventListener('objectChange', () => {
+          this._updateInspectorReadout();
+        });
+        this.scene.add(this.transformControls);
+
+        // クリック選択用 Raycaster
+        this.raycaster = new THREE.Raycaster();
+        this.pointerDownPos = new THREE.Vector2();
+
+        this.renderer.domElement.addEventListener('pointerdown', (e) => {
+          this.pointerDownPos.set(e.clientX, e.clientY);
+        });
+
+        this.renderer.domElement.addEventListener('pointerup', (e) => {
+          if (this.transformControls.dragging) return;
+          const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+          if (dist > 5) return;
+
+          const rect = this.renderer.domElement.getBoundingClientRect();
+          const ndc = new THREE.Vector2(
+            ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            -((e.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          this.raycaster.setFromCamera(ndc, this.camera);
+          const meshes = [];
+          this.entities.forEach((ent) => {
+            if (ent.pickMesh) meshes.push(ent.pickMesh);
+          });
+          const hits = this.raycaster.intersectObjects(meshes, false);
+          if (hits.length > 0) {
+            const hitId = hits[0].object.userData.entityId;
+            this.selectEntity(hitId);
+          } else {
+            this.selectEntity(null);
+          }
+        });
+      }
+
+      spawnEntity(type) {
+        this.entityCounter += 1;
+        const id = `entity_${this.entityCounter}`;
+        const offset = ((this.entityCounter - 1) % 5 - 2) * 55;
+        let obj3D = null;
+        let pickMesh = null;
+        let label = '';
+
+        const defaultColors = [0x10b981, 0x3b82f6, 0xf59e0b, 0xec4899, 0x8b5cf6];
+        const colorHex = defaultColors[(this.entityCounter - 1) % defaultColors.length];
+
+        if (type === 'light') {
+          label = `PointLight_${this.entityCounter}`;
+          const light = new THREE.PointLight(0xfff4d6, 35000, 1200, 1.6);
+          light.castShadow = true;
+          light.position.set(offset, 120, 0);
+
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(10, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffe58f })
+          );
+          bulb.userData.entityId = id;
+          light.add(bulb);
+
+          obj3D = light;
+          pickMesh = bulb;
+        } else {
+          let geo;
+          if (type === 'sphere') {
+            label = `Sphere_${this.entityCounter}`;
+            geo = new THREE.SphereGeometry(32, 32, 24);
+          } else if (type === 'cylinder') {
+            label = `Cylinder_${this.entityCounter}`;
+            geo = new THREE.CylinderGeometry(26, 26, 64, 28);
+          } else {
+            label = `Box_${this.entityCounter}`;
+            geo = new THREE.BoxGeometry(56, 56, 56);
+          }
+
+          const mat = new THREE.MeshStandardMaterial({
+            color: colorHex,
+            roughness: 0.38,
+            metalness: 0.15,
+            wireframe: this.state.wireframe
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(offset, 32, 0);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData.entityId = id;
+
+          obj3D = mesh;
+          pickMesh = mesh;
+        }
+
+        this.entityGroup.add(obj3D);
+        this.entities.set(id, { id, name: label, type, object: obj3D, pickMesh });
+        this.selectEntity(id);
+        this._syncEntityUI();
+        this.showToast(`${label} を3D空間に配置しました`);
+        return id;
+      }
+
+      selectEntity(id) {
+        this.selectedId = id;
+        if (id && this.entities.has(id)) {
+          const ent = this.entities.get(id);
+          this.transformControls.attach(ent.object);
+          const colorInput = document.getElementById('input-entity-color');
+          if (ent.type === 'light') {
+            colorInput.value = '#' + ent.object.color.getHexString();
+          } else {
+            colorInput.value = '#' + ent.object.material.color.getHexString();
+          }
+        } else {
+          this.transformControls.detach();
+        }
+        this._syncEntityUI();
+      }
+
+      deleteSelectedEntity() {
+        if (!this.selectedId || !this.entities.has(this.selectedId)) return;
+        const ent = this.entities.get(this.selectedId);
+        this.transformControls.detach();
+        this.entityGroup.remove(ent.object);
+        this.entities.delete(this.selectedId);
+        this.selectedId = null;
+        this._syncEntityUI();
+        this.showToast(`${ent.name} を削除しました`);
+      }
+
+      clearScene() {
+        this.transformControls.detach();
+        this.entities.forEach((ent) => {
+          this.entityGroup.remove(ent.object);
+        });
+        this.entities.clear();
+        this.selectedId = null;
+        this.entityCounter = 0;
+        this._syncEntityUI();
+        this.showToast('3D空間をクリアしました');
+      }
+
+      setCameraPreset(preset) {
+        const map = {
+          perspective: { pos: [320, 240, 420], target: [0, 20, 0] },
+          front: { pos: [0, 60, 540], target: [0, 30, 0] },
+          side: { pos: [540, 60, 0], target: [0, 30, 0] },
+          top: { pos: [0, 620, 1], target: [0, 0, 0] },
+          reset: { pos: [320, 240, 420], target: [0, 20, 0] }
+        };
+        const p = map[preset];
+        if (!p) return;
+        this.cameraAnim.startPos.copy(this.camera.position);
+        this.cameraAnim.endPos.set(...p.pos);
+        this.cameraAnim.startTarget.copy(this.orbitControls.target);
+        this.cameraAnim.endTarget.set(...p.target);
+        this.cameraAnim.progress = 0;
+        this.cameraAnim.active = true;
+      }
+
+      showToast(msg) {
+        const el = document.getElementById('toast-msg');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.style.opacity = '0';
+        }, 2000);
+      }
+
+      _updateInspectorReadout() {
+        if (!this.selectedId || !this.entities.has(this.selectedId)) return;
+        const pos = this.entities.get(this.selectedId).object.position;
+        document.getElementById('selected-coords').textContent =
+          `Pos: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)} mm`;
+      }
+
+      _syncEntityUI() {
+        const count = this.entities.size;
+        document.getElementById('hud-entities').textContent = `${count} Object${count === 1 ? '' : 's'}`;
+
+        const listEl = document.getElementById('entity-list');
+        if (count === 0) {
+          listEl.innerHTML = '<div class="opacity-60 text-center py-2">空の3D空間です（上のボタンで配置可能）</div>';
+        } else {
+          listEl.innerHTML = '';
+          this.entities.forEach((ent) => {
+            const btn = document.createElement('button');
+            const isSel = ent.id === this.selectedId;
+            btn.className = `w-full text-left px-2 py-1 rounded-[4px] font-mono flex items-center justify-between cursor-pointer ${
+              isSel ? 'bg-[#0b6e3b] text-white font-bold' : 'hover:bg-black/10 dark:hover:bg-white/10'
+            }`;
+            btn.innerHTML = `<span>${ent.name}</span><span class="text-[9px] opacity-75">${ent.type.toUpperCase()}</span>`;
+            btn.addEventListener('click', () => this.selectEntity(ent.id));
+            listEl.appendChild(btn);
+          });
+        }
+
+        const inspector = document.getElementById('selected-inspector');
+        if (this.selectedId && this.entities.has(this.selectedId)) {
+          const ent = this.entities.get(this.selectedId);
+          inspector.classList.remove('hidden');
+          document.getElementById('selected-name').textContent = ent.name;
+          this._updateInspectorReadout();
+        } else {
+          inspector.classList.add('hidden');
+        }
+      }
+
+      _bindEvents() {
+        // グリッド切替
+        document.getElementById('btn-grid').addEventListener('click', (e) => {
+          this.state.showGrid = !this.state.showGrid;
+          this.gridHelper.visible = this.state.showGrid;
+          document.getElementById('label-grid').textContent = `グリッド: ${this.state.showGrid ? 'ON' : 'OFF'}`;
+          e.currentTarget.classList.toggle('bg-[#0b6e3b]', this.state.showGrid);
+          e.currentTarget.classList.toggle('text-white', this.state.showGrid);
+        });
+
+        // 座標軸切替
+        document.getElementById('btn-axes').addEventListener('click', (e) => {
+          this.state.showAxes = !this.state.showAxes;
+          this.axesHelper.visible = this.state.showAxes;
+          document.getElementById('label-axes').textContent = `座標軸: ${this.state.showAxes ? 'ON' : 'OFF'}`;
+          e.currentTarget.classList.toggle('bg-[#0b6e3b]', this.state.showAxes);
+          e.currentTarget.classList.toggle('text-white', this.state.showAxes);
+        });
+
+        // ワイヤーフレーム切替
+        document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+          this.state.wireframe = !this.state.wireframe;
+          this.entities.forEach((ent) => {
+            if (ent.object.material) ent.object.material.wireframe = this.state.wireframe;
+          });
+          document.getElementById('label-wireframe').textContent = `ワイヤー: ${this.state.wireframe ? 'ON' : 'OFF'}`;
+          e.currentTarget.classList.toggle('bg-[#0b6e3b]', this.state.wireframe);
+          e.currentTarget.classList.toggle('text-white', this.state.wireframe);
+        });
+
+        // ダーク空間切替
+        document.getElementById('btn-darkspace').addEventListener('click', (e) => {
+          this.state.darkSpace = !this.state.darkSpace;
+          document.body.classList.toggle('dark-ui', this.state.darkSpace);
+          this.scene.background.setHex(this.state.darkSpace ? 0x080a09 : 0x232726);
+          document.getElementById('label-darkspace').textContent = `ダーク空間: ${this.state.darkSpace ? 'ON' : 'OFF'}`;
+          e.currentTarget.classList.toggle('bg-indigo-600', this.state.darkSpace);
+          e.currentTarget.classList.toggle('text-white', this.state.darkSpace);
+        });
+
+        // 露出スライダー
+        document.getElementById('slider-exposure').addEventListener('input', (e) => {
+          const val = Number(e.target.value) / 100;
+          this.state.exposure = val;
+          this.renderer.toneMappingExposure = val;
+          document.getElementById('val-exposure').textContent = val.toFixed(2);
+        });
+
+        // 環境光スライダー
+        document.getElementById('slider-ambient').addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          const scale = pct / 100;
+          this.state.ambientScale = scale;
+          this.hemiLight.intensity = 0.9 * scale;
+          this.dirLight.intensity = 1.35 * scale;
+          this.scene.environmentIntensity = 0.65 * scale;
+          document.getElementById('val-ambient').textContent = `${pct}%`;
+        });
+
+        // オブジェクト生成ボタン群
+        document.querySelectorAll('.spawn-btn').forEach((btn) => {
+          btn.addEventListener('click', () => this.spawnEntity(btn.dataset.spawn));
+        });
+
+        document.getElementById('btn-clear-scene').addEventListener('click', () => this.clearScene());
+        document.getElementById('btn-delete-selected').addEventListener('click', () => this.deleteSelectedEntity());
+
+        // カラー変更
+        document.getElementById('input-entity-color').addEventListener('input', (e) => {
+          if (!this.selectedId || !this.entities.has(this.selectedId)) return;
+          const ent = this.entities.get(this.selectedId);
+          if (ent.type === 'light') {
+            ent.object.color.set(e.target.value);
+            ent.pickMesh.material.color.set(e.target.value);
+          } else {
+            ent.object.material.color.set(e.target.value);
+          }
+        });
+
+        // ギズモモード切替 (移動 / 回転 / 拡大)
+        document.querySelectorAll('.gizmo-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.state.gizmoMode = btn.dataset.gizmo;
+            this.transformControls.setMode(this.state.gizmoMode);
+            document.querySelectorAll('.gizmo-btn').forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle('bg-[#0b6e3b]', active);
+              b.classList.toggle('text-white', active);
+            });
+          });
+        });
+
+        // カメラ視点プリセット
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => this.setCameraPreset(btn.dataset.preset));
+        });
+
+        // パネル開閉
+        document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+          this.state.panelCollapsed = !this.state.panelCollapsed;
+          const panel = document.getElementById('control-panel');
+          const icon = document.getElementById('icon-toggle-panel');
+          if (this.state.panelCollapsed) {
+            panel.style.transform = 'translateY(120%) scale(0.95)';
+            panel.style.opacity = '0';
+            panel.style.pointerEvents = 'none';
+            icon.textContent = 'settings';
+          } else {
+            panel.style.transform = 'translateY(0) scale(1)';
+            panel.style.opacity = '1';
+            panel.style.pointerEvents = 'auto';
+            icon.textContent = 'tune';
+          }
+        });
+
+        // Material Design 2 リップルエフェクト
+        document.addEventListener('pointerdown', (e) => {
+          const target = e.target.closest('.md-ripple');
+          if (!target) return;
+          const rect = target.getBoundingClientRect();
+          const wave = document.createElement('span');
+          const diameter = Math.max(rect.width, rect.height);
+          wave.style.width = wave.style.height = `${diameter}px`;
+          wave.style.left = `${e.clientX - rect.left - diameter / 2}px`;
+          wave.style.top = `${e.clientY - rect.top - diameter / 2}px`;
+          wave.className = 'md-ripple-wave';
+          target.appendChild(wave);
+          setTimeout(() => wave.remove(), 600);
+        });
+
+        // リサイズ対応
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      }
+
+      start() {
+        const tick = () => {
+          requestAnimationFrame(tick);
+          const dt = Math.min(this.clock.getDelta(), 0.05);
+
+          // FPS計測
+          this.frameCount += 1;
+          this.fpsAccum += dt;
+          if (this.fpsAccum >= 0.5) {
+            this.currentFps = Math.round(this.frameCount / this.fpsAccum);
+            document.getElementById('hud-fps').textContent = `${this.currentFps} FPS`;
+            document.getElementById('hud-render-stats').textContent =
+              `${this.renderer.info.render.calls} / ${this.renderer.info.render.triangles}`;
+            this.frameCount = 0;
+            this.fpsAccum = 0;
+          }
+
+          // カメラ補間アニメーション
+          if (this.cameraAnim.active) {
+            this.cameraAnim.progress = Math.min(1.0, this.cameraAnim.progress + dt * 2.2);
+            const ease = 1.0 - Math.pow(1.0 - this.cameraAnim.progress, 3);
+            this.camera.position.lerpVectors(this.cameraAnim.startPos, this.cameraAnim.endPos, ease);
+            this.orbitControls.target.lerpVectors(this.cameraAnim.startTarget, this.cameraAnim.endTarget, ease);
+            if (this.cameraAnim.progress >= 1.0) {
+              this.cameraAnim.active = false;
+            }
+          }
+
+          this.orbitControls.update();
+          this.renderer.render(this.scene, this.camera);
+        };
+        tick();
+      }
+    }
+
+    window.addEventListener('load', () => {
+      const engine = new MojidakeGameEngine(document.getElementById('canvas-container'));
+      window.mojidakeEngine = engine;
+      engine.start();
+    });
+  </script>
+</body>
+</html>
